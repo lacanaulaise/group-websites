@@ -29,7 +29,7 @@ const eventImgs = [
   { img: 'interior', alt: en ? 'The room, with its pennants and chandelier' : 'La salle, ses fanions et son lustre' },
 ];
 const events = h.fallbackEvents.map((e, i) => ({ ...e, ...eventImgs[i] }));
-const booking = site.bookingUrl || '#infos';
+const booking = path(lang, '/reserver');
 // Placeholder gallery from the 2025 photo shoot, until the Instagram feed replaces it.
 const gallery = [
   { img: 'cheers', alt: en ? 'Three La Canaulaise pints raised' : 'Trois pintes La Canaulaise qui trinquent' },

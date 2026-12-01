@@ -1,0 +1,200 @@
+---
+// Staff booking page (French only, not linked from the site). Protected by the pub's PIN,
+// checked by the booking Apps Script on every call.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Réservations — équipe" description="Page équipe" lang="fr" page="/">
+  <section class="section staff">
+    <div class="wrap">
+      <div id="st-login" class="st-card">
+        <h1>Réservations — équipe</h1>
+        <form id="st-login-form">
+          <label>Votre prénom<input name="by" required autocomplete="given-name" maxlength="40" /></label>
+          <label>Code PIN<input name="pin" type="password" inputmode="numeric" required autocomplete="current-password" /></label>
+          <label class="st-check"><input type="checkbox" name="remember" checked /> Rester connecté sur ce téléphone</label>
+          <button type="submit">Entrer</button>
+          <p id="st-login-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div id="st-app" hidden>
+        <div class="st-top">
+          <button type="button" id="st-prev" aria-label="Jour précédent">‹</button>
+          <input type="date" id="st-date" aria-label="Jour" />
+          <button type="button" id="st-next" aria-label="Jour suivant">›</button>
+          <button type="button" id="st-today">Aujourd'hui</button>
+          <button type="button" id="st-refresh">Actualiser</button>
+          <button type="button" id="st-logout" class="st-link">Déconnexion</button>
+        </div>
+        <p id="st-msg" role="status" aria-live="polite"></p>
+
+        <div id="st-pending-wrap" hidden>
+          <h2>Demandes à traiter</h2>
+          <div id="st-pending"></div>
+        </div>
+
+        <h2 id="st-day-title">Réservations du jour</h2>
+        <p id="st-summary" class="st-summary"></p>
+        <div id="st-list"></div>
+
+        <details class="st-card" id="st-add-box">
+          <summary>+ Ajouter une réservation (téléphone ou sur place)</summary>
+          <form id="st-add" class="st-grid">
+            <label>Source
+              <select name="source"><option value="phone">Téléphone</option><option value="walkin">Sur place (déjà là)</option></select>
+            </label>
+            <label>Date<input type="date" name="date" required /></label>
+            <label>Heure<input type="time" name="time" required step="900" /></label>
+            <label>Personnes<input type="number" name="people" min="1" max="200" required value="2" /></label>
+            <label>Nom<input name="name" maxlength="80" /></label>
+            <label>Téléphone<input name="phone" type="tel" maxlength="30" /></label>
+            <label>E-mail (facultatif)<input name="email" type="email" maxlength="120" /></label>
+            <label>Langue<select name="lang"><option value="fr">Français</option><option value="en">English</option></select></label>
+            <label class="full">Commentaire<input name="comment" maxlength="600" /></label>
+            <label class="st-check full"><input type="checkbox" name="sendEmail" /> Envoyer un e-mail de confirmation au client</label>
+            <button type="submit">Ajouter</button>
+          </form>
+        </details>
+
+        <details class="st-card">
+          <summary>Fermer des créneaux à la réservation en ligne</summary>
+          <form id="st-close" class="st-grid">
+            <label>Date<input type="date" name="date" required /></label>
+            <label>De (vide = toute la journée)<input type="time" name="from" step="900" /></label>
+            <label>À<input type="time" name="to" step="900" /></label>
+            <label class="full">Motif<input name="reason" maxlength="120" placeholder="Privatisation, match, fermeture…" /></label>
+            <button type="submit">Fermer</button>
+          </form>
+          <div id="st-closures"></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline slot="scripts">
+    (function () {
+      var KEY = 'ga-staff';
+      var auth = null;
+      try { auth = JSON.parse(localStorage.getItem(KEY) || sessionStorage.getItem(KEY) || 'null'); } catch (e) {}
+      var $ = function (id) { return document.getElementById(id); };
+      var dateIn = $('st-date');
+      function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+      function el(tag, text, cls) { var e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+      function msg(t) { $('st-msg').textContent = t || ''; }
+
+      function api(body) {
+        body.action = 'staff'; body.pin = auth && auth.pin; body.by = auth && auth.by;
+        return fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json(); }).then(function (r) {
+            if (r && r.error === 'pin') { logout(); $('st-login-msg').textContent = 'Code PIN incorrect.'; throw new Error('pin'); }
+            return r;
+          });
+      }
+      function logout() { auth = null; try { localStorage.removeItem(KEY); sessionStorage.removeItem(KEY); } catch (e) {} $('st-app').hidden = true; $('st-login').hidden = false; }
+      $('st-logout').addEventListener('click', logout);
+
+      $('st-login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var f = new FormData(e.target);
+        auth = { pin: f.get('pin'), by: f.get('by') };
+        api({ op: 'day', date: iso(new Date()) }).then(function (r) {
+          if (!r || !r.ok) { $('st-login-msg').textContent = 'Connexion impossible.'; return; }
+          try { (f.get('remember') ? localStorage : sessionStorage).setItem(KEY, JSON.stringify(auth)); } catch (err) {}
+          start(r);
+        }).catch(function () {});
+      });
+
+      var STATUS_CLASS = { 'Confirmée': 'ok', 'Venue': 'in', 'Demande': 'req', 'Annulée': 'off', 'Refusée': 'off', 'Non venue': 'off' };
+
+      function row(b, withDate) {
+        var card = el('div', null, 'st-row st-' + (STATUS_CLASS[b.status] || 'ok'));
+        var head = el('div', null, 'st-row-head');
+        head.appendChild(el('strong', (withDate ? b.date.split('-').reverse().slice(0, 2).join('/') + ' ' : '') + b.time.replace(':', 'h')));
+        head.appendChild(el('span', b.people + ' pers.', 'st-n'));
+        head.appendChild(el('span', b.name));
+        head.appendChild(el('span', b.status + (b.type === 'Privatisation' ? ' · PRIVATISATION' : ''), 'st-badge'));
+        card.appendChild(head);
+        var info = [];
+        if (b.phone) info.push(b.phone);
+        if (b.source && b.source !== 'Site web') info.push(b.source);
+        if (b.comment) info.push('« ' + b.comment + ' »');
+        if (b.status === 'Demande') info.push('Déjà ' + b.seatsTaken + ' / ' + b.seats + ' places prises sur ce créneau');
+        if (info.length) card.appendChild(el('p', info.join(' · '), 'st-info'));
+        var acts = el('div', null, 'st-acts');
+        function act(label, status, extra) {
+          var btn = el('button', label); btn.type = 'button';
+          btn.addEventListener('click', function () {
+            var notify = false;
+            if (status === 'Annulée') { if (!confirm('Annuler la réservation de ' + b.name + ' ?')) return; notify = b.email && confirm('Prévenir le client par e-mail ?'); }
+            btn.disabled = true;
+            api({ op: 'status', token: b.token, status: status, notify: notify }).then(function (r) {
+              if (r && r.ok) refresh(); else { btn.disabled = false; msg('Échec, réessayez.'); }
+            }).catch(function () { btn.disabled = false; });
+          });
+          acts.appendChild(btn);
+        }
+        if (b.status === 'Demande') { act('Accepter', 'Confirmée'); act('Refuser', 'Refusée'); }
+        if (b.status === 'Confirmée') { act('Arrivés', 'Venue'); act('Pas venus', 'Non venue'); act('Annuler', 'Annulée'); }
+        if (b.phone) { var call = el('a', 'Appeler'); call.href = 'tel:' + b.phone.replace(/\s/g, ''); acts.appendChild(call); }
+        card.appendChild(acts);
+        return card;
+      }
+
+      function render(r) {
+        var d = new Date(r.date + 'T12:00:00');
+        $('st-day-title').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        var list = $('st-list'); list.innerHTML = '';
+        var active = r.bookings.filter(function (b) { return b.status === 'Confirmée' || b.status === 'Venue'; });
+        var covers = active.reduce(function (s, b) { return s + b.people; }, 0);
+        $('st-summary').textContent = active.length + ' table(s) · ' + covers + ' couverts · ' + r.seats + ' places réservables par créneau (table gardée ' + r.hold / 60 + ' h)';
+        if (!r.bookings.length) list.appendChild(el('p', 'Aucune réservation ce jour-là.'));
+        r.bookings.forEach(function (b) { list.appendChild(row(b)); });
+        var pw = $('st-pending'); pw.innerHTML = '';
+        $('st-pending-wrap').hidden = !r.pending.length;
+        r.pending.forEach(function (b) { pw.appendChild(row(b, true)); });
+        var cl = $('st-closures'); cl.innerHTML = '';
+        r.closures.forEach(function (c) {
+          var line = el('p', 'Fermé ' + (c.from ? 'de ' + c.from + ' à ' + (c.to || 'la fin') : 'toute la journée') + (c.reason ? ' — ' + c.reason : '') + ' ');
+          var re = el('button', 'Rouvrir'); re.type = 'button';
+          re.addEventListener('click', function () { api({ op: 'reopen', date: r.date, from: c.from, to: c.to }).then(refresh); });
+          line.appendChild(re); cl.appendChild(line);
+        });
+        if (!r.closures.length) cl.appendChild(el('p', 'Aucun créneau fermé ce jour-là.', 'st-info'));
+      }
+
+      function refresh() {
+        msg('Chargement…');
+        return api({ op: 'day', date: dateIn.value }).then(function (r) { msg(''); if (r && r.ok) render(r); else msg('Chargement impossible.'); }).catch(function () {});
+      }
+      function shift(n) { var d = new Date(dateIn.value + 'T12:00:00'); d.setDate(d.getDate() + n); dateIn.value = iso(d); refresh(); }
+      $('st-prev').addEventListener('click', function () { shift(-1); });
+      $('st-next').addEventListener('click', function () { shift(1); });
+      $('st-today').addEventListener('click', function () { dateIn.value = iso(new Date()); refresh(); });
+      $('st-refresh').addEventListener('click', refresh);
+      dateIn.addEventListener('change', refresh);
+
+      function formBody(form) { var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o; }
+      $('st-add').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var b = formBody(e.target); b.op = 'add'; b.sendEmail = !!b.sendEmail;
+        api(b).then(function (r) {
+          if (r && r.ok) { e.target.reset(); e.target.date.value = dateIn.value; msg('Réservation ajoutée.'); refresh(); }
+          else msg('Ajout impossible : vérifiez la date, l’heure et le nombre de personnes.');
+        }).catch(function () {});
+      });
+      $('st-close').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var b = formBody(e.target); b.op = 'close';
+        api(b).then(function (r) { if (r && r.ok) { msg('Créneau fermé à la réservation en ligne.'); e.target.reason.value = ''; refresh(); } else msg('Échec.'); }).catch(function () {});
+      });
+
+      function start(first) {
+        $('st-login').hidden = true; $('st-app').hidden = false;
+        if (!dateIn.value) dateIn.value = iso(new Date());
+        $('st-add').date.value = dateIn.value; $('st-close').date.value = dateIn.value;
+        if (first) { msg(''); render(first); } else refresh();
+      }
+      if (auth && auth.pin) start();
+    })();
+  </script>
+</Base>

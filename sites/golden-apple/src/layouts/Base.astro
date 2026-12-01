@@ -3,11 +3,11 @@ import '../styles/site.css';
 import site from '../data/site.json';
 import { T, path } from '../i18n.js';
 
-interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; }
-const { title, description, lang = 'fr', page = '/' } = Astro.props;
+interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; bare?: boolean; }
+const { title, description, lang = 'fr', page = '/', bare = false } = Astro.props;
 const t = T[lang];
 const home = path(lang, '/');
-const booking = site.bookingUrl || home + '#infos';
+const booking = path(lang, '/reserver');
 const otherHref = path(t.other, page);
 ---
 <!doctype html>

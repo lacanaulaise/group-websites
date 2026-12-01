@@ -1,0 +1,154 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import { T, path } from '../i18n.js';
+
+interface Props { lang: 'fr' | 'en'; }
+const { lang } = Astro.props;
+const b = T[lang].book;
+const phone = lang === 'en' ? '+33 5 56 79 03 85' : site.phone;
+const S = {
+  lang, pick: b.pick, loading: b.loading, instant: b.instant, request: b.request, none: b.none, send: b.send,
+  sendRequest: b.sendRequest, sending: b.sending, okConfirmed: b.okConfirmed, okRequest: b.okRequest, taken: b.taken,
+  fail: b.fail, intro: b.intro, privHref: path(lang, '/privatisation') + '#demande', privLink: b.privLink,
+};
+---
+<Base title={b.title} description={b.description} lang={lang} page="/reserver">
+  <section class="hero hero-slim">
+    <div class="wrap">
+      <div class="hero-text">
+        <span class="label" style="color: var(--brass)">{b.label}</span>
+        <h1>{b.h1}</h1>
+        <p id="bk-intro">{b.intro.replace('{auto}', '8')}</p>
+        <p>{b.walkin} <a href={`tel:${site.phoneIntl}`} style="color: var(--cream)">{phone}</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap">
+      <form class="bk-form" id="bk-form" novalidate>
+        <fieldset>
+          <legend>{b.step1}</legend>
+          <div class="bk-row">
+            <label>{b.type}
+              <select name="type" id="bk-type">
+                <option value="table">{b.typeTable}</option>
+                <option value="privatisation">{b.typePriv}</option>
+              </select>
+            </label>
+            <label>{b.date}<input type="date" name="date" id="bk-date" required /></label>
+            <label>{b.people}
+              <select name="people" id="bk-people">
+                {Array.from({ length: 20 }, (_, i) => i + 1).map((n) => <option value={n} selected={n === 2}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <div class="bk-times-wrap">
+            <span class="bk-label" id="bk-time-label">{b.time}</span>
+            <div class="bk-times" id="bk-times" role="radiogroup" aria-labelledby="bk-time-label"></div>
+            <p class="bk-note" id="bk-note" role="status" aria-live="polite">{b.pick}</p>
+          </div>
+        </fieldset>
+
+        <fieldset id="bk-details" disabled>
+          <legend>{b.step2}</legend>
+          <div class="bk-row">
+            <label>{b.name}<input name="name" required autocomplete="name" maxlength="80" /></label>
+            <label>{b.phone}<input name="phone" type="tel" required autocomplete="tel" maxlength="30" /></label>
+            <label>{b.email}<input name="email" type="email" required autocomplete="email" maxlength="120" /></label>
+          </div>
+          <label class="full">{b.comment}<textarea name="comment" rows="3" maxlength="600"></textarea></label>
+          <label class="hp" aria-hidden="true">{b.hp}<input name="website" tabindex="-1" autocomplete="off" /></label>
+          <div class="form-actions">
+            <button type="submit" id="bk-send">{b.send}</button>
+            <p id="bk-status" role="status" aria-live="polite"></p>
+          </div>
+          <p class="bk-small">{b.consent}</p>
+        </fieldset>
+      </form>
+    </div>
+  </section>
+
+  <script is:inline slot="scripts" define:vars={{ S }}>
+    (function () {
+      var form = document.getElementById('bk-form');
+      var dateIn = document.getElementById('bk-date'), peopleIn = document.getElementById('bk-people'), typeIn = document.getElementById('bk-type');
+      var times = document.getElementById('bk-times'), note = document.getElementById('bk-note');
+      var details = document.getElementById('bk-details'), send = document.getElementById('bk-send'), status = document.getElementById('bk-status');
+      var chosen = null, chosenMode = null, seq = 0, cfg = { autoMax: 8, onlineMax: 20, daysAhead: 60 };
+
+      function api(body) {
+        return fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+          .then(function (r) { return r.json(); });
+      }
+      function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+      var today = new Date();
+      dateIn.min = iso(today);
+
+      api({ action: 'config' }).then(function (c) {
+        if (!c || !c.ok) return;
+        cfg = c;
+        if (c.today) dateIn.min = c.today;
+        var max = new Date(); max.setDate(max.getDate() + (c.daysAhead || 60)); dateIn.max = iso(max);
+        document.getElementById('bk-intro').textContent = S.intro.replace('{auto}', c.autoMax);
+      }).catch(function () {});
+
+      function setNote(text, link) {
+        note.classList.remove('bk-ok'); note.textContent = text;
+        if (link) { var a = document.createElement('a'); a.href = S.privHref; a.textContent = ' ' + S.privLink + ' →'; note.appendChild(a); }
+      }
+
+      function load() {
+        chosen = null; details.disabled = true; times.innerHTML = ''; status.textContent = '';
+        if (!dateIn.value) { setNote(S.pick); return; }
+        var my = ++seq;
+        setNote(S.loading);
+        api({ action: 'slots', date: dateIn.value, people: peopleIn.value, type: typeIn.value }).then(function (r) {
+          if (my !== seq) return;
+          if (!r || !r.ok) { setNote(S.fail); return; }
+          if (!r.slots.length) {
+            var msg = (S.none[r.reason] || S.none.full).replace('{days}', cfg.daysAhead).replace('{max}', cfg.onlineMax);
+            setNote(msg, r.reason === 'group'); return;
+          }
+          var req = r.slots[0].mode === 'request';
+          setNote(req ? S.request : S.instant);
+          r.slots.forEach(function (s) {
+            var btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'bk-time'; btn.textContent = s.time.replace(':', 'h');
+            btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', 'false');
+            btn.addEventListener('click', function () {
+              Array.prototype.forEach.call(times.children, function (x) { x.setAttribute('aria-checked', 'false'); x.classList.remove('is-on'); });
+              btn.setAttribute('aria-checked', 'true'); btn.classList.add('is-on');
+              chosen = s.time; chosenMode = s.mode; details.disabled = false;
+              send.textContent = s.mode === 'request' ? S.sendRequest : S.send;
+            });
+            times.appendChild(btn);
+          });
+        }).catch(function () { if (my === seq) setNote(S.fail); });
+      }
+      [dateIn, peopleIn, typeIn].forEach(function (el) { el.addEventListener('change', load); });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!chosen) return;
+        if (!form.reportValidity()) return;
+        var fd = new FormData(form);
+        var body = { action: 'book', lang: S.lang, time: chosen };
+        ['type', 'date', 'people', 'name', 'phone', 'email', 'comment', 'website'].forEach(function (k) { body[k] = fd.get(k) || ''; });
+        send.disabled = true; status.textContent = S.sending;
+        api(body).then(function (r) {
+          send.disabled = false;
+          if (r && r.ok) {
+            form.reset(); times.innerHTML = ''; details.disabled = true; chosen = null; setNote('');
+            status.textContent = '';
+            note.textContent = r.status === 'confirmed' ? S.okConfirmed : S.okRequest;
+            note.classList.add('bk-ok'); note.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else if (r && r.error === 'unavailable') {
+            status.textContent = S.taken; var keep = status.textContent; load(); setTimeout(function () { status.textContent = keep; }, 50);
+          } else status.textContent = S.fail;
+        }).catch(function () { send.disabled = false; status.textContent = S.fail; });
+      });
+    })();
+  </script>
+</Base>

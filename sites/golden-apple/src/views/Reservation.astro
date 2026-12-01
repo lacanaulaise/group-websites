@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { T, path } from '../i18n.js';
+
+interface Props { lang: 'fr' | 'en'; }
+const { lang } = Astro.props;
+const m = T[lang].manage;
+const S = { lang, m, again: path(lang, '/reserver') };
+---
+<Base title={m.title} description={m.description} lang={lang} page="/reservation">
+  <section class="section">
+    <div class="wrap bk-manage">
+      <h1>{m.h1}</h1>
+      <div id="mg-box" role="status" aria-live="polite"><p>{m.loading}</p></div>
+      <p><a class="btn btn-brass" href={path(lang, '/reserver')}>{m.bookAgain}</a></p>
+    </div>
+  </section>
+  <script is:inline slot="scripts" define:vars={{ S }}>
+    (function () {
+      var box = document.getElementById('mg-box');
+      var token = new URLSearchParams(location.search).get('t') || '';
+      function api(body) {
+        return fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+      }
+      function longDate(iso) {
+        var p = iso.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+        return d.toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+      function render(b) {
+        box.innerHTML = '';
+        var card = el('div', '', 'bk-card');
+        card.appendChild(el('p', longDate(b.date) + ' · ' + b.time.replace(':', 'h'), 'bk-when'));
+        card.appendChild(el('p', b.people + ' ' + S.m.people + ' · ' + b.name));
+        card.appendChild(el('p', S.m.status[b.status] || b.status, 'bk-status bk-' + b.status));
+        if (b.canCancel) {
+          var btn = el('button', S.m.cancel, 'bk-cancel'); btn.type = 'button';
+          btn.addEventListener('click', function () {
+            if (!confirm(S.m.confirmCancel)) return;
+            btn.disabled = true;
+            api({ action: 'cancel', token: token }).then(function (r) {
+              if (r && r.ok) { b.status = 'cancelled'; b.canCancel = false; render(b); box.appendChild(el('p', S.m.cancelled, 'bk-ok')); }
+              else { btn.disabled = false; box.appendChild(el('p', S.m.fail)); }
+            }).catch(function () { btn.disabled = false; box.appendChild(el('p', S.m.fail)); });
+          });
+          card.appendChild(btn);
+        }
+        box.appendChild(card);
+      }
+      if (token.length < 20) { box.innerHTML = ''; box.appendChild(el('p', S.m.notFound)); return; }
+      api({ action: 'lookup', token: token }).then(function (r) {
+        if (r && r.ok) render(r.booking); else { box.innerHTML = ''; box.appendChild(el('p', S.m.notFound)); }
+      }).catch(function () { box.innerHTML = ''; box.appendChild(el('p', S.m.notFound)); });
+    })();
+  </script>
+</Base>
