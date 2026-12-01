@@ -14,6 +14,66 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const host = url.hostname;
+    // Old Wix site (www.lacanaulaise.com) and www → one address, lacanaulaise.fr (301).
+    const legacy = legacyRedirect(url.pathname);
+    const oldHost = OLD_HOSTS.includes(host);
+    if (oldHost || host === 'www.' + SITE_HOST || legacy) {
+      let to = legacy || url.pathname + url.search;
+      if (!/^https?:/.test(to)) to = (host.endsWith('workers.dev') ? url.origin : 'https://' + SITE_HOST) + to;
+      return Response.redirect(to, 301);
+    }
+    if (url.pathname === '/robots.txt') return robots(url);
+    const res = await route(request, env, ctx, url);
+    // A page that no longer exists (no file extension): send it home rather than a 404.
+    if (res.status === 404 && request.method === 'GET' && !/\.[a-z0-9]{2,5}$/i.test(url.pathname) && !url.pathname.startsWith('/api/')) {
+      return Response.redirect(new URL(url.pathname.startsWith('/en/') ? '/en/' : '/', url.origin).toString(), 301);
+    }
+    // Preview addresses stay out of search engines.
+    if (host !== SITE_HOST || url.pathname.startsWith('/api/')) {
+      const out = new Response(res.body, res);
+      out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return out;
+    }
+    return res;
+  },
+};
+
+const SITE_HOST = 'lacanaulaise.fr';
+const OLD_HOSTS = ['lacanaulaise.com', 'www.lacanaulaise.com'];
+const PUB = 'https://lacanaulaise-pub.fr';
+
+// Pages of the old Wix site (www.lacanaulaise.com) → new pages. Pub pages go to the pub's own site.
+function legacyRedirect(p) {
+  let path;
+  try { path = decodeURIComponent(p); } catch (e) { path = p; }
+  path = path.replace(/\/+$/, '').toLowerCase() || '/';
+  let en = false;
+  if (path === '/en' || path.startsWith('/en/')) { en = true; path = path.slice(3) || '/'; }
+  if (path === '/fr' || path.startsWith('/fr/')) path = path.slice(3) || '/';
+  const L = (to) => (en && to.startsWith('/') ? '/en' + to : en && to.startsWith(PUB) ? to.replace(PUB, PUB + '/en') : to);
+  if (path.startsWith('/product-page/')) return L(path.includes('visite') ? '/visites/' : '/boutique/');
+  if (path.startsWith('/nos-bieres')) return L('/bieres/');
+  const map = {
+    '/shop': '/boutique/', '/boutique-en-ligne': '/boutique/',
+    '/pub-la-canaulaise': PUB + '/', '/carte-restaurant-pub-la-canaulaise': PUB + '/carte/',
+    '/privatisation-salle-lacanau': PUB + '/privatisation/',
+    '/australien-pub-hourtin-page': '/#pubs', '/buvette-de-la-gaite': '/#pubs',
+    '/visiter-brasserie-artisanale-lacanau': '/visites/', '/brasserie-la-canaulaise': '/#brasserie',
+    '/location-tireuse-bière-lacanau': '/evenements/', '/location-tireuse-biere-lacanau': '/evenements/',
+  };
+  return map[path] ? L(map[path]) : null;
+}
+
+function robots(url) {
+  const live = url.hostname === SITE_HOST;
+  const body = live
+    ? `User-agent: *\nDisallow: /api/\n\nSitemap: https://${SITE_HOST}/sitemap.xml\n`
+    : 'User-agent: *\nDisallow: /\n';
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+async function route(request, env, ctx, url) {
     if (url.pathname === '/api/demande' && request.method === 'POST') return demande(request, env);
     if (url.pathname === '/api/newsletter' && request.method === 'POST') return newsletter(request, env);
     if (url.pathname === '/api/partners') return partners(request, env, ctx);
@@ -21,8 +81,7 @@ export default {
     if (url.pathname.startsWith('/api/ig-img/')) return instagramImage(request, env, ctx, url.pathname.slice(12));
     if (url.pathname.startsWith('/api/beer-img/')) return beerImage(request, ctx, url.pathname.slice(14));
     return env.ASSETS.fetch(request);
-  },
-};
+}
 
 // --- Requests from the site forms ------------------------------------------------
 // Each kind has its own recipient (fixed here, never taken from the form) and its own fields.
