@@ -362,6 +362,25 @@ function staff_(p, d) {
         closures: p.closures.filter(function (c) { return c.date === date; }).map(function (c) {
           return { from: c.from == null ? '' : fmtMin_(c.from), to: c.to == null ? '' : fmtMin_(c.to), reason: c.reason }; }) };
     }
+    case 'range': {
+      // Bookings for several days (week view), one entry per day.
+      var from = normDate_(d.from || todayStr_()), n = Math.min(Math.max(parseInt(d.days, 10) || 7, 1), 31);
+      var fp = from.split('-'), dates = [];
+      for (var k = 0; k < n; k++) dates.push(Utilities.formatDate(new Date(Date.UTC(+fp[0], +fp[1] - 1, +fp[2] + k, 12)), 'UTC', 'yyyy-MM-dd'));
+      var all = rows_(sh).map(fromRow_).filter(function (r) { return dates.indexOf(r.date) >= 0; });
+      var closedAll = p.closures;
+      return { ok: true, from: from, seats: p.seats, hold: p.hold, days: dates.map(function (dt) {
+        var list = all.filter(function (r) { return r.date === dt; }).sort(function (a, b) { return a.time < b.time ? -1 : 1; })
+          .map(function (r) { return { time: r.time, people: r.people, name: r.name, status: r.status, type: r.type, source: r.source,
+            phone: r.phone, comment: r.comment, token: r.st }; });
+        var held = list.filter(function (b) { return HOLDS_SEATS[b.status]; });
+        return { date: dt, bookings: list, tables: held.length, covers: held.reduce(function (a, b) { return a + b.people; }, 0),
+          pending: list.filter(function (b) { return b.status === 'Demande'; }).length,
+          open: !!(p.windows[weekday_(dt)] || []).length,
+          closed: closedAll.filter(function (c) { return c.date === dt; }).map(function (c) {
+            return (c.from == null ? 'toute la journée' : fmtMin_(c.from) + '–' + (c.to == null ? 'fin' : fmtMin_(c.to))) + (c.reason ? ' (' + c.reason + ')' : ''); }) };
+      }) };
+    }
     case 'add': {
       var rec = {
         id: 'R' + Utilities.formatDate(new Date(), TZ, 'yyMMdd-HHmmss') + '-' + Math.floor(Math.random() * 90 + 10),

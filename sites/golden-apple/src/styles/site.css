@@ -272,7 +272,7 @@ a.event:hover h3 { color: var(--brass); }
 /* Page équipe */
 .staff .wrap { max-width: 760px; }
 .staff h1 { font-size: 28px; }
-.staff h2 { font-size: 22px; margin: 24px 0 8px; text-transform: capitalize; }
+.staff h2 { font-size: 22px; margin: 24px 0 8px; }
 .staff button, .staff .st-acts a { font: inherit; font-weight: 600; min-height: 44px; padding: 0 16px; border: 1px solid var(--green); border-radius: 4px; background: var(--green); color: var(--cream); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
 .staff .st-link { background: none; color: var(--green); border-color: transparent; text-decoration: underline; }
 .st-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 18px; margin: 16px 0; }
@@ -318,3 +318,23 @@ a.event:hover h3 { color: var(--brass); }
   .bk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #bk-details .bk-row { grid-template-columns: 1fr; }
 }
+
+/* Page équipe : vues jour / semaine */
+.st-views { display: inline-flex; border: 1px solid var(--green); border-radius: 6px; overflow: hidden; margin-bottom: 12px; }
+.staff .st-views button { border: 0; border-radius: 0; background: #fff; color: var(--green); min-width: 110px; }
+.staff .st-views button.is-on { background: var(--green); color: var(--cream); }
+.st-wday { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; overflow: hidden; }
+.st-wday.is-today { border-color: var(--green); box-shadow: 0 0 0 2px var(--green) inset; }
+.st-wday.is-past { opacity: .6; }
+.staff .st-wday-head { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; width: 100%; text-align: left; background: var(--cream); color: var(--ink); border: 0; border-radius: 0; padding: 10px 14px; min-height: 48px; font-weight: 400; }
+.st-wday-head strong { color: var(--green); font-size: 16px; }
+.st-badge-req { color: #8a5a00; }
+.st-wday .st-info { padding: 0 14px; }
+.st-wlist { list-style: none; margin: 0; padding: 4px 0; }
+.st-wlist li { display: grid; grid-template-columns: 56px 44px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 14px; border-top: 1px solid var(--line); font-size: 15px; }
+.st-wlist li:first-child { border-top: 0; }
+.st-wlist li.st-off { opacity: .5; text-decoration: line-through; }
+.st-wlist li.st-req { background: #fffaf0; }
+.st-wtime { font-weight: 700; }
+.st-wname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media print { .site-header, .site-footer, .st-top, .st-views, .st-dayonly, #st-logout { display: none !important; } .st-wday { break-inside: avoid; } }
