@@ -47,6 +47,12 @@ var SETTING_ROWS = [
 // ---------------------------------------------------------------------------
 // Web app entry
 // ---------------------------------------------------------------------------
+// Opening the web app address in a browser: just says it's running.
+// The sites talk to it by POST only.
+function doGet() {
+  return out_({ ok: true, service: 'reservations', note: 'POST only' });
+}
+
 function doPost(e) {
   var d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad json' }); }
