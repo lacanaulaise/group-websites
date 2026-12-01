@@ -20,7 +20,7 @@
     },
     {
       "name": "The Golden Apple, Bordeaux",
-      "url": "https://www.golden-apple.fr"
+      "url": "https://golden-apple.fr"
     },
     {
       "name": "L'Australien, Hourtin-Plage",
@@ -30,5 +30,6 @@
       "name": "Buvette de la Gaîté",
       "url": ""
     }
-  ]
+  ],
+  "url": "https://lacanaulaise-pub.fr"
 }

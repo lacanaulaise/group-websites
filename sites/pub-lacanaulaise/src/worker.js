@@ -14,6 +14,32 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // www → bare domain, one address for Google
+    if (url.hostname === 'www.' + SITE_HOST) return Response.redirect('https://' + SITE_HOST + url.pathname + url.search, 301);
+    if (url.pathname === '/robots.txt') return robots(url);
+    const res = await route(request, env, ctx, url);
+    // Preview addresses and private pages stay out of search engines.
+    if (url.hostname !== SITE_HOST || PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
+      const out = new Response(res.body, res);
+      out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return out;
+    }
+    return res;
+  },
+};
+
+const SITE_HOST = 'lacanaulaise-pub.fr';
+const PRIVATE_PATHS = ['/equipe', '/reservation/', '/en/reservation/', '/api/'];
+
+function robots(url) {
+  const live = url.hostname === SITE_HOST;
+  const body = live
+    ? `User-agent: *\nDisallow: /equipe/\nDisallow: /reservation/\nDisallow: /en/reservation/\nDisallow: /api/\n\nSitemap: https://${SITE_HOST}/sitemap.xml\n`
+    : 'User-agent: *\nDisallow: /\n';
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+async function route(request, env, ctx, url) {
     if (url.pathname === '/api/hours') return hours(request, env, ctx);
     if (url.pathname === '/api/booking' && request.method === 'POST') return booking(request, env);
     if (url.pathname === '/api/privatisation' && request.method === 'POST') return privatisation(request, env);
@@ -25,8 +51,7 @@ export default {
     if (url.pathname.startsWith('/api/beer-img/')) return beerImage(request, ctx, url.pathname.slice(14));
     if (url.pathname === '/api/newsletter' && request.method === 'POST') return newsletter(request, env);
     return env.ASSETS.fetch(request);
-  },
-};
+}
 
 // --- Privatisation requests -------------------------------------------------
 // The form posts here; the Worker validates it and hands it to a small Google Apps Script
