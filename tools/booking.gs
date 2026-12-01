@@ -58,6 +58,8 @@ function doPost(e) {
   try { d = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad json' }); }
   var secret = PropertiesService.getScriptProperties().getProperty('BOOKING_SECRET');
   if (!secret || d.secret !== secret) return out_({ ok: false, error: 'forbidden' });
+  var onlyPub = PropertiesService.getScriptProperties().getProperty('BOOKING_PUB');
+  if (onlyPub && d.pub !== onlyPub) return out_({ ok: false, error: 'wrong pub' });
   try {
     var pub = loadPub_(d.pub);
     if (!pub) return out_({ ok: false, error: 'unknown pub' });
@@ -591,12 +593,22 @@ var PUB_SETUP = {
  */
 function setupGoldenApple() { setupPub_('golden-apple'); }
 function setupPubLaCanaulaise() { setupPub_('la-canaulaise'); }
-function setupBooking() { setupGoldenApple(); } // kept for the first Golden Apple install
 
 function setupPub_(key) {
   var v = PUB_SETUP[key];
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  PropertiesService.getScriptProperties().setProperty('BOOKING_SHEET_ID', ss.getId());
+  var props = PropertiesService.getScriptProperties();
+  // Safety: the Sheet's name must be the pub's, and a Sheet already set up for one pub can't be
+  // set up for another. Running the wrong setup stops here and changes nothing.
+  var want = v.name.replace(/^(The|Pub)\s+/i, '').toLowerCase();
+  if (ss.getName().toLowerCase().indexOf(want) < 0) {
+    throw new Error('Ce tableur s\'appelle « ' + ss.getName() + ' » : lancez la mise en place de son propre pub. ' +
+      'Pour ' + v.name + ', le nom du tableur doit contenir « ' + v.name.replace(/^(The|Pub)\s+/i, '') + ' ». Rien n\'a été modifié.');
+  }
+  var done = props.getProperty('BOOKING_PUB');
+  if (done && done !== key) throw new Error('Ce tableur est déjà installé pour « ' + done + ' ». Rien n\'a été modifié.');
+  props.setProperty('BOOKING_PUB', key);
+  props.setProperty('BOOKING_SHEET_ID', ss.getId());
   if (!ss.getSheetByName(SETTINGS)) {
     var cal = CalendarApp.createCalendar('Réservations ' + v.name, { timeZone: TZ });
     var s = ss.insertSheet(SETTINGS);
