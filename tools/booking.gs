@@ -1,17 +1,17 @@
 // =============================================================================
 // RÉSERVATIONS — Les Brasseurs de l'Océan pubs (free booking system)
 //
-// One Google Sheet is the booking book for every pub:
-//   Réglages   one column per pub: seats per slot, table duration, group limits, cut-off…
+// One Google Sheet per pub is its booking book (each Sheet has its own copy of this script):
+//   Réglages   the pub's settings: seats per slot, table duration, group limits, cut-off…
 //   Créneaux   booking times per pub and weekday (several rows per day allowed)
 //   Fermetures dates or time ranges closed to online booking (privatisations, events, closures)
-//   Résa <pub> one tab per pub: every booking (web, phone, walk-in), one row each
+//   Résa <pub> every booking (web, phone, walk-in), one row each
 // Confirmed bookings also go into the pub's Google Calendar.
 //
 // The pub websites (Cloudflare Workers) call this web app with a shared secret. Customers never
 // talk to it directly. Staff use the site's /equipe page with the pub's PIN.
 //
-// SETUP (once): see the instructions at the bottom of this file, in setupBooking().
+// SETUP (once per pub): see the instructions at the bottom of this file, above setupGoldenApple().
 // =============================================================================
 
 var TZ = 'Europe/Paris';
@@ -528,41 +528,64 @@ function sendReminders() {
 }
 
 // ---------------------------------------------------------------------------
-// Setup
+// Setup — one Google Sheet per pub, each with its own copy of this script
 // ---------------------------------------------------------------------------
+// Starting values per pub (edit them afterwards in the Sheet, not here).
+var PUB_SETUP = {
+  'golden-apple': {
+    name: 'The Golden Apple', email: 'goldenapplebx@gmail.com', privCc: '',
+    seats: 30, hold: 120, autoMax: 8, onlineMax: 20, cutoff: '17:00', lead: 60, daysAhead: 60, step: 30,
+    site: 'https://golden-apple.fr', phone: '05 56 79 03 85', address: '46 rue Borie, 33300 Bordeaux',
+    // [day, first booking time, last booking time]
+    slots: [['vendredi', '12:00', '14:00'], ['samedi', '12:00', '14:00'], ['dimanche', '12:00', '14:00'],
+      ['lundi', '18:00', '21:30'], ['mardi', '18:00', '21:30'], ['mercredi', '18:00', '21:30'], ['jeudi', '18:00', '21:30'],
+      ['vendredi', '18:00', '21:30'], ['samedi', '18:00', '21:30'], ['dimanche', '18:00', '21:30']]
+  },
+  'la-canaulaise': {
+    name: 'Pub La Canaulaise', email: 'pub@lacanaulaise.fr', privCc: '',
+    seats: 30, hold: 120, autoMax: 8, onlineMax: 20, cutoff: '17:00', lead: 60, daysAhead: 60, step: 30,
+    site: 'https://lacanaulaise-pub.fr', phone: '05 40 43 00 16', address: '7-9 rue du Maréchal Leclerc, 33680 Lacanau',
+    slots: [['lundi', '12:00', '14:00'], ['mardi', '12:00', '14:00'], ['mercredi', '12:00', '14:00'], ['jeudi', '12:00', '14:00'],
+      ['vendredi', '12:00', '14:00'], ['samedi', '12:00', '14:00'], ['dimanche', '12:00', '14:00'],
+      ['lundi', '19:00', '21:30'], ['mardi', '19:00', '21:30'], ['mercredi', '19:00', '21:30'], ['jeudi', '19:00', '21:30'],
+      ['vendredi', '19:00', '21:30'], ['samedi', '19:00', '21:30'], ['dimanche', '19:00', '21:30']]
+  }
+};
+
 /**
- * Run once from the Apps Script editor, in a script bound to the "Réservations pubs" Sheet
- * (Extensions > Apps Script in that Sheet). It creates the tabs with The Golden Apple's
- * starting settings, a "Réservations The Golden Apple" Google Calendar, and the daily reminder.
- * It never overwrites a tab that already exists.
+ * Run ONE of these once, in a new Google Sheet for that pub (Extensions > Apps Script, paste this file):
+ *   setupGoldenApple()      → Sheet "Réservations The Golden Apple"
+ *   setupPubLaCanaulaise()  → Sheet "Réservations Pub La Canaulaise"
+ * It creates the tabs with the pub's starting values, a Google Calendar "Réservations <pub>" and the
+ * daily reminder. It never overwrites a tab that already exists.
  * Then: Project Settings > Script properties:
- *   BOOKING_SECRET          a long random string (the same one goes into Cloudflare)
- *   STAFF_PIN_GOLDEN_APPLE  the PIN the team types on the /equipe page
- * Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone". Copy the /exec URL.
+ *   BOOKING_SECRET            a long random string (the same one goes into that pub's Cloudflare Worker)
+ *   STAFF_PIN_GOLDEN_APPLE    or STAFF_PIN_LA_CANAULAISE: the PIN the team types on the /equipe page
+ * Deploy > New deployment > Web app: Execute as "Me", Who has access "Anyone". Copy the /exec URL into
+ * that pub's Worker as the secret BOOKING_URL.
  */
-function setupBooking() {
+function setupGoldenApple() { setupPub_('golden-apple'); }
+function setupPubLaCanaulaise() { setupPub_('la-canaulaise'); }
+function setupBooking() { setupGoldenApple(); } // kept for the first Golden Apple install
+
+function setupPub_(key) {
+  var v = PUB_SETUP[key];
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   PropertiesService.getScriptProperties().setProperty('BOOKING_SHEET_ID', ss.getId());
   if (!ss.getSheetByName(SETTINGS)) {
-    var cal = CalendarApp.createCalendar('Réservations The Golden Apple', { timeZone: TZ });
+    var cal = CalendarApp.createCalendar('Réservations ' + v.name, { timeZone: TZ });
     var s = ss.insertSheet(SETTINGS);
-    var vals = {
-      key: 'golden-apple', name: 'The Golden Apple', email: 'goldenapplebx@gmail.com',
-      privCc: 'james@lacanaulaise.fr, celine@lacanaulaise.fr', seats: 30, hold: 120, autoMax: 8, onlineMax: 20,
-      cutoff: '17:00', lead: 60, daysAhead: 60, step: 30, calendarId: cal.getId(), site: 'https://golden-apple.james-552.workers.dev',
-      phone: '05 56 79 03 85', address: '46 rue Borie, 33300 Bordeaux', tab: 'Résa The Golden Apple'
-    };
-    s.getRange(1, 1, SETTING_ROWS.length, 2).setValues(SETTING_ROWS.map(function (r) { return [r[0], vals[r[1]]]; }));
+    var vals = {};
+    Object.keys(v).forEach(function (k) { vals[k] = v[k]; });
+    vals.key = key; vals.calendarId = cal.getId(); vals.tab = 'Résa ' + v.name;
+    s.getRange(1, 1, SETTING_ROWS.length, 2).setNumberFormat('@')
+      .setValues(SETTING_ROWS.map(function (r) { return [r[0], vals[r[1]] == null ? '' : String(vals[r[1]])]; }));
     s.getRange('A:A').setFontWeight('bold'); s.setColumnWidth(1, 320); s.setColumnWidth(2, 300);
-    s.getRange('B9').setNumberFormat('@').setValue('17:00');
   }
   if (!ss.getSheetByName(SLOTS)) {
     var t = ss.insertSheet(SLOTS);
-    var rows = [['Pub', 'Jour', 'Première heure de réservation', 'Dernière heure de réservation']];
-    ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].forEach(function (day) {
-      if (['vendredi', 'samedi', 'dimanche'].indexOf(day) >= 0) rows.push(['golden-apple', day, '12:00', '14:00']);
-      rows.push(['golden-apple', day, '18:00', '21:30']);
-    });
+    var rows = [['Pub', 'Jour', 'Première heure de réservation', 'Dernière heure de réservation']]
+      .concat(v.slots.map(function (x) { return [key, x[0], x[1], x[2]]; }));
     t.getRange(1, 1, rows.length, 4).setNumberFormat('@').setValues(rows);
     t.getRange(1, 1, 1, 4).setFontWeight('bold'); t.setFrozenRows(1);
   }
@@ -571,7 +594,7 @@ function setupBooking() {
     f.getRange(1, 1, 1, 6).setValues([['Pub', 'Date (AAAA-MM-JJ)', 'De (vide = toute la journée)', 'À', 'Motif', 'Ajouté par']]).setFontWeight('bold');
     f.getRange('B:D').setNumberFormat('@'); f.setFrozenRows(1);
   }
-  bookSheet_(loadPub_('golden-apple'));
+  bookSheet_(loadPub_(key));
   ScriptApp.getProjectTriggers().forEach(function (tr) { if (tr.getHandlerFunction() === 'sendReminders') ScriptApp.deleteTrigger(tr); });
   ScriptApp.newTrigger('sendReminders').timeBased().everyDays(1).atHour(10).inTimezone(TZ).create();
   MailApp.getRemainingDailyQuota();
