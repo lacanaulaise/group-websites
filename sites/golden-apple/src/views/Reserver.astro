@@ -10,7 +10,7 @@ const phone = lang === 'en' ? '+33 5 56 79 03 85' : site.phone;
 const S = {
   lang, pick: b.pick, loading: b.loading, instant: b.instant, request: b.request, none: b.none, send: b.send,
   sendRequest: b.sendRequest, sending: b.sending, okConfirmed: b.okConfirmed, okRequest: b.okRequest, taken: b.taken,
-  fail: b.fail, intro: b.intro, lunch: b.lunch, evening: b.evening, privHref: path(lang, '/privatisation') + '#demande', privLink: b.privLink,
+  fail: b.fail, loadFail: b.loadFail, intro: b.intro, lunch: b.lunch, evening: b.evening, privHref: path(lang, '/privatisation') + '#demande', privLink: b.privLink,
 };
 ---
 <Base title={b.title} description={b.description} lang={lang} page="/reserver">
@@ -100,7 +100,7 @@ const S = {
         setNote(S.loading);
         api({ action: 'slots', date: dateIn.value, people: peopleIn.value }).then(function (r) {
           if (my !== seq) return;
-          if (!r || !r.ok) { setNote(S.fail); return; }
+          if (!r || !r.ok) { setNote(S.loadFail); return; }
           if (!r.slots.length) {
             var msg = (S.none[r.reason] || S.none.full).replace('{days}', cfg.daysAhead).replace('{max}', cfg.onlineMax);
             setNote(msg, r.reason === 'group'); return;
@@ -126,7 +126,7 @@ const S = {
             });
             group.appendChild(btn);
           });
-        }).catch(function () { if (my === seq) setNote(S.fail); });
+        }).catch(function () { if (my === seq) setNote(S.loadFail); });
       }
       [dateIn, peopleIn].forEach(function (el) { el.addEventListener('change', load); });
 

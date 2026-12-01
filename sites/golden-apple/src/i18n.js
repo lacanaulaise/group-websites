@@ -97,6 +97,7 @@ export const T = {
       okRequest: 'Demande envoyée. L’équipe vous répond par e-mail, en général dans la journée.',
       taken: 'Cette heure vient d’être prise. Choisissez une autre heure.',
       fail: 'L’envoi n’a pas fonctionné. Réessayez ou appelez-nous au 05 56 79 03 85.',
+      loadFail: 'Impossible d’afficher les horaires pour le moment. Réessayez dans un instant ou appelez-nous au 05 56 79 03 85.',
       consent: 'Vos coordonnées servent uniquement à gérer votre réservation.',
     },
     manage: {
@@ -198,6 +199,7 @@ export const T = {
       okRequest: 'Request sent. The team will reply by email, usually the same day.',
       taken: 'That time has just been taken. Please choose another time.',
       fail: 'Sending failed. Please try again or call us on +33 5 56 79 03 85.',
+      loadFail: 'We can’t show the times right now. Please try again shortly or call us on +33 5 56 79 03 85.',
       consent: 'Your details are only used to manage your booking.',
     },
     manage: {
