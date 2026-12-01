@@ -295,8 +295,26 @@ a.event:hover h3 { color: var(--brass); }
 .st-info { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
 .st-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .st-acts button + button { background: #fff; color: var(--green); }
-.bk-row-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; gap: 12px 16px; }
 .bk-times { display: block; margin-top: 4px; }
 .bk-period { margin: 10px 0 6px; font-family: var(--subtitle); text-transform: uppercase; letter-spacing: .075em; font-size: 12px; font-weight: 600; color: var(--muted); }
 .bk-group { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 560px) { .bk-group { display: grid; grid-template-columns: repeat(4, 1fr); } .bk-time { min-width: 0; } .bk-form fieldset { padding: 16px 14px 18px; } }
+
+/* Réservation : mêmes colonnes dans les deux cartes, titres dans la carte, champs de même hauteur */
+.bk-form fieldset { padding: 22px 24px 24px; }
+.bk-form legend { float: left; width: 100%; padding: 0; margin: 0 0 16px; }
+.bk-form legend + * { clear: both; }
+.bk-row { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px; }
+.bk-form input, .bk-form select { box-sizing: border-box; height: 48px; min-height: 48px; margin: 0; line-height: normal; }
+.bk-form input[type=date] { -webkit-appearance: none; appearance: none; display: block; width: 100%; text-align: left; }
+.bk-form input[type=date]::-webkit-date-and-time-value { text-align: left; }
+.bk-form select { -webkit-appearance: none; appearance: none; padding-right: 36px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23003713' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; }
+.bk-form textarea { box-sizing: border-box; width: 100%; }
+.bk-form label.full { margin-top: 16px; }
+.bk-times-wrap { margin-top: 18px; }
+.bk-form fieldset:disabled { opacity: .7; }
+@media (max-width: 720px) {
+  .bk-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #bk-details .bk-row { grid-template-columns: 1fr; }
+}
