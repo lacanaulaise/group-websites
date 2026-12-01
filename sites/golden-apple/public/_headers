@@ -1,3 +1,1 @@
-# Preview phase: keep the new site out of search engines until the DNS switch.
-/*
-  X-Robots-Tag: noindex, nofollow
+# Robots headers are set by the Worker (src/worker.js): noindex on the workers.dev preview and private pages only.

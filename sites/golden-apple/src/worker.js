@@ -12,6 +12,50 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    // www → bare domain, one address for Google
+    const legacy = legacyRedirect(url.pathname);
+    if (url.hostname === 'www.' + SITE_HOST || legacy) {
+      const to = legacy ? new URL(legacy, 'https://' + SITE_HOST) : new URL(url.pathname + url.search, 'https://' + SITE_HOST);
+      if (url.hostname !== 'www.' + SITE_HOST && url.hostname !== SITE_HOST) to.host = url.host; // previews keep their host
+      return Response.redirect(to.toString(), 301);
+    }
+    if (url.pathname === '/robots.txt') return robots(url);
+    const res = await route(request, env, ctx, url);
+    // Preview addresses and private pages stay out of search engines.
+    if (url.hostname !== SITE_HOST || PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
+      const out = new Response(res.body, res);
+      out.headers.set('X-Robots-Tag', 'noindex, nofollow');
+      return out;
+    }
+    return res;
+  },
+};
+
+const SITE_HOST = 'golden-apple.fr';
+const PRIVATE_PATHS = ['/equipe', '/reservation/', '/en/reservation/', '/api/'];
+
+// Old Wix addresses → new pages (301, so Google and saved links follow).
+function legacyRedirect(p) {
+  const path = p.replace(/\/+$/, '').toLowerCase() || '/';
+  if (path.startsWith('/event-details/') || path === '/events' || path === '/event-details') return '/#evenements';
+  const map = {
+    '/menu': '/carte/', '/menu-1': '/carte/', '/order-online': '/carte/',
+    '/reservations': '/reserver/', '/reservation': null, '/book-online': '/reserver/',
+    '/experiences': '/privatisation/', '/experience-details': '/privatisation/',
+    '/about': '/#infos', '/tracker-page': '/', '/blank': '/', '/home': '/', '/accueil': '/',
+  };
+  return map[path] || null;
+}
+
+function robots(url) {
+  const live = url.hostname === SITE_HOST;
+  const body = live
+    ? `User-agent: *\nDisallow: /equipe/\nDisallow: /reservation/\nDisallow: /en/reservation/\nDisallow: /api/\n\nSitemap: https://${SITE_HOST}/sitemap.xml\n`
+    : 'User-agent: *\nDisallow: /\n';
+  return new Response(body, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+}
+
+async function route(request, env, ctx, url) {
     if (url.pathname === '/api/hours') return hours(request, env, ctx);
     if (url.pathname === '/api/privatisation' && request.method === 'POST') return privatisation(request, env);
     if (url.pathname === '/api/carte') return carte(request, env, ctx);
@@ -23,8 +67,7 @@ export default {
     if (url.pathname === '/api/newsletter' && request.method === 'POST') return newsletter(request, env);
     if (url.pathname === '/api/booking' && request.method === 'POST') return booking(request, env);
     return env.ASSETS.fetch(request);
-  },
-};
+}
 
 // --- Privatisation requests -------------------------------------------------
 // The form posts here; the Worker validates it and hands it to a small Google Apps Script
