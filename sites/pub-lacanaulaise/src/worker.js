@@ -15,6 +15,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/hours') return hours(request, env, ctx);
+    if (url.pathname === '/api/booking' && request.method === 'POST') return booking(request, env);
     if (url.pathname === '/api/privatisation' && request.method === 'POST') return privatisation(request, env);
     if (url.pathname === '/api/carte') return carte(request, env, ctx);
     if (url.pathname === '/api/instagram') return instagram(request, env, ctx);
@@ -534,4 +535,36 @@ async function refreshInstagramToken(env) {
     await env.STATE.put('ig_login_token', d.access_token);
     await env.STATE.put('ig_login_token_refreshed', new Date().toISOString());
   }
+}
+
+// --- Table bookings -------------------------------------------------------------
+// The booking pages post here; the Worker adds the pub key and the shared secret and passes the
+// call to the booking Apps Script (tools/booking.gs), which keeps the booking book in a Google Sheet.
+// Secrets (Cloudflare dashboard): BOOKING_URL (the /exec URL), BOOKING_SECRET.
+const BOOKING_PUB = 'la-canaulaise';
+const BOOKING_ACTIONS = new Set(['config', 'slots', 'book', 'lookup', 'cancel', 'decide', 'staff']);
+const BOOKING_FIELDS = ['action', 'date', 'time', 'people', 'name', 'phone', 'email', 'comment', 'type', 'lang',
+  'token', 'decision', 'pin', 'op', 'by', 'source', 'status', 'from', 'to', 'reason', 'notify', 'sendEmail'];
+
+async function booking(request, env) {
+  if (!env.BOOKING_URL || !env.BOOKING_SECRET) return json({ ok: false, error: 'not configured' }, 503);
+  let d;
+  try { d = await request.json(); } catch { return json({ ok: false, error: 'bad request' }, 400); }
+  if (!d || !BOOKING_ACTIONS.has(d.action)) return json({ ok: false, error: 'bad request' }, 400);
+  if (d.website) return json({ ok: true, status: 'request' }); // honeypot: pretend it worked
+  const body = { secret: env.BOOKING_SECRET, pub: BOOKING_PUB };
+  for (const k of BOOKING_FIELDS) if (d[k] !== undefined && d[k] !== null) body[k] = typeof d[k] === 'string' ? d[k].slice(0, 800) : d[k];
+  if (d.action === 'book') {
+    const ok = /^\d{4}-\d{2}-\d{2}$/.test(body.date || '') && /^\d{2}:\d{2}$/.test(body.time || '')
+      && body.name && body.phone && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(body.email || '');
+    if (!ok) return json({ ok: false, error: 'invalid' }, 400);
+  }
+  let res;
+  try {
+    // Apps Script answers with a redirect to googleusercontent.com; fetch follows it.
+    res = await fetch(env.BOOKING_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch { return json({ ok: false, error: 'unreachable' }, 502); }
+  const data = await res.json().catch(() => null);
+  if (!data) return json({ ok: false, error: 'bad gateway' }, 502);
+  return json(data, data.ok ? 200 : (data.error === 'pin' ? 401 : 200), { 'Cache-Control': 'no-store' });
 }

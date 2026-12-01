@@ -1,0 +1,56 @@
+---
+// One-click accept / decline page, opened from the link in the pub's notification email.
+// The long random token in the link is the authorisation; no PIN needed.
+import Base from '../../layouts/Base.astro';
+---
+<Base title="Demande de réservation — équipe" description="Page équipe" lang="fr" page="/" staff>
+  <section class="section staff">
+    <div class="wrap">
+      <div class="st-card">
+        <h1>Demande de réservation</h1>
+        <div id="dc-box" role="status" aria-live="polite"><p>Chargement…</p></div>
+        <div class="st-acts" id="dc-acts" hidden>
+          <button type="button" id="dc-ok">Accepter</button>
+          <button type="button" id="dc-no">Refuser</button>
+        </div>
+        <p><a href="/equipe/">Voir toutes les réservations</a></p>
+      </div>
+    </div>
+  </section>
+  <script is:inline slot="scripts">
+    (function () {
+      var token = new URLSearchParams(location.search).get('t') || '';
+      var box = document.getElementById('dc-box'), acts = document.getElementById('dc-acts');
+      function api(body) {
+        body.action = 'decide'; body.token = token;
+        return fetch('/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+      }
+      function line(t, cls) { var p = document.createElement('p'); p.textContent = t; if (cls) p.className = cls; box.appendChild(p); }
+      function show(b, note) {
+        box.innerHTML = '';
+        var d = new Date(b.date + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+        line(d + ' à ' + b.time.replace(':', 'h') + ' · ' + b.people + ' pers.' + (b.type === 'Privatisation' ? ' · PRIVATISATION' : ''), 'bk-when');
+        line(b.name + ' · ' + b.phone + ' · ' + b.email);
+        if (b.comment) line('« ' + b.comment + ' »');
+        line('Déjà ' + b.seatsTaken + ' / ' + b.seats + ' places réservées sur ce créneau.');
+        line('Statut : ' + b.status, 'st-badge');
+        if (note) line(note, 'bk-ok');
+        acts.hidden = b.status !== 'Demande';
+      }
+      function decide(decision, btn) {
+        btn.disabled = true;
+        api({ decision: decision }).then(function (r) {
+          btn.disabled = false;
+          if (r && r.ok) show(r.booking, r.already ? 'Cette demande avait déjà été traitée.' :
+            (decision === 'accept' ? 'Acceptée : le client a reçu sa confirmation par e-mail.' : 'Refusée : le client a été prévenu par e-mail.'));
+          else line('Échec, réessayez.');
+        }).catch(function () { btn.disabled = false; line('Échec, réessayez.'); });
+      }
+      document.getElementById('dc-ok').addEventListener('click', function () { decide('accept', this); });
+      document.getElementById('dc-no').addEventListener('click', function () { if (confirm('Refuser cette demande ? Le client sera prévenu par e-mail.')) decide('decline', this); });
+      if (token.length < 20) { box.innerHTML = ''; line('Lien incomplet.'); return; }
+      api({}).then(function (r) { if (r && r.ok) show(r.booking); else { box.innerHTML = ''; line('Demande introuvable.'); } })
+        .catch(function () { box.innerHTML = ''; line('Chargement impossible.'); });
+    })();
+  </script>
+</Base>

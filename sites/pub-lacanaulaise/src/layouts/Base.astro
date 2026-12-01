@@ -3,11 +3,11 @@ import '../styles/site.css';
 import site from '../data/site.json';
 import { T, path } from '../i18n.js';
 
-interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; }
-const { title, description, lang = 'fr', page = '/' } = Astro.props;
+interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; staff?: boolean; }
+const { title, description, lang = 'fr', page = '/', staff = false } = Astro.props;
 const t = T[lang];
 const home = path(lang, '/');
-const booking = site.bookingUrl || home + '#infos';
+const booking = path(lang, '/reserver');
 const otherHref = path(t.other, page);
 ---
 <!doctype html>
@@ -21,7 +21,11 @@ const otherHref = path(t.other, page);
   <link rel="alternate" hreflang="fr" href={path('fr', page)} />
   <link rel="alternate" hreflang="en" href={path('en', page)} />
   <link rel="icon" type="image/png" href="/favicon.png" />
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="apple-touch-icon" href={staff ? '/equipe/icon-180.png' : '/apple-touch-icon.png'} />
+  {staff && <link rel="manifest" href="/equipe/manifest.webmanifest" />}
+  {staff && <meta name="apple-mobile-web-app-capable" content="yes" />}
+  {staff && <meta name="apple-mobile-web-app-title" content="Résa Pub" />}
+  {staff && <meta name="theme-color" content="#424e5a" />}
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Roboto:wght@400;500;700&family=Satisfy&display=swap" rel="stylesheet" />

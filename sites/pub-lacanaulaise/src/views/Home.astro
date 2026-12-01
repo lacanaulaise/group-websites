@@ -30,7 +30,7 @@ const eventImgs = [
   { img: 'terrace', alt: en ? 'The covered terrace set for a party' : 'La terrasse couverte dressée pour une soirée' },
 ];
 const events = h.fallbackEvents.map((e, i) => ({ ...e, ...eventImgs[i] }));
-const booking = site.bookingUrl || '#infos';
+const booking = path(lang, '/reserver');
 // Placeholder gallery from the 2025 photo shoot, until the Instagram feed replaces it.
 const gallery = [
   { img: 'pints-live', alt: en ? 'Two La Canaulaise pints in the garden' : 'Deux pintes La Canaulaise dans le jardin' },

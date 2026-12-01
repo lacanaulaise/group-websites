@@ -79,7 +79,7 @@ export const T = {
     },
     book: {
       title: 'Réserver une table — The Golden Apple, Bordeaux',
-      description: 'Réservez votre table au Golden Apple, pub irlandais rue Borie à Bordeaux : confirmation immédiate pour les petits groupes.',
+      description: 'Réservez votre table au Golden Apple, pub anglais rue Borie à Bordeaux : confirmation immédiate pour les petits groupes.',
       label: 'Réservation', h1: 'Réserver une table',
       intro: "Choisissez le jour, le nombre de personnes et l'heure. Jusqu'à {auto} personnes, la table est confirmée tout de suite. Au-delà, l'équipe vous répond par e-mail.",
       walkin: 'Une partie de la salle reste toujours libre pour ceux qui passent sans réserver.',
@@ -181,7 +181,7 @@ export const T = {
     },
     book: {
       title: 'Book a table — The Golden Apple, Bordeaux',
-      description: 'Book your table at The Golden Apple, Irish pub on rue Borie in Bordeaux: instant confirmation for small groups.',
+      description: 'Book your table at The Golden Apple, British pub on rue Borie in Bordeaux: instant confirmation for small groups.',
       label: 'Booking', h1: 'Book a table',
       intro: 'Pick the day, the number of people and the time. Up to {auto} people, your table is confirmed straight away. For bigger groups, the team replies by email.',
       walkin: 'We always keep part of the pub free for walk-ins.',

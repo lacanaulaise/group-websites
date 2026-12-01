@@ -1,0 +1,13 @@
+{
+  "name": "Réservations Pub La Canaulaise",
+  "short_name": "Résa Pub",
+  "start_url": "/equipe/",
+  "scope": "/equipe/",
+  "display": "standalone",
+  "background_color": "#efe7d3",
+  "theme_color": "#424e5a",
+  "icons": [
+    { "src": "/equipe/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/equipe/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
