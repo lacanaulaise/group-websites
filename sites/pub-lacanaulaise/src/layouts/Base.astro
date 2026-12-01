@@ -68,6 +68,40 @@ const otherHref = path(t.other, page);
       </div>
     </div>
   </footer>
+  <script is:inline>
+    // Links to a section (#pression, #infos…): land just below the sticky header,
+    // and stay on it while the menu, beers and events fill in above it.
+    (function () {
+      var until = 0, quietUntil = 0, stop = false;
+      function hdr() { var h = document.querySelector('.site-header'); return h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight + 8 : 0; }
+      function target() { return location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; }
+      function yOf(e) { return Math.max(0, Math.round(e.getBoundingClientRect().top + window.scrollY - hdr())); }
+      function go() {
+        if (stop || Date.now() > until || Date.now() < quietUntil) return;
+        var e = target(); if (!e) return;
+        var y = yOf(e);
+        if (Math.abs(window.scrollY - y) > 2) window.scrollTo({ top: y, behavior: 'instant' });
+      }
+      function arm(wait) { wait = wait || 0; stop = false; until = Date.now() + 6000; quietUntil = Date.now() + wait; [30, 400, 1200].forEach(function (d) { setTimeout(go, wait + d); }); }
+      addEventListener('scrollend', function () { quietUntil = 0; go(); });
+      document.addEventListener('click', function (ev) {
+        var a = ev.target.closest && ev.target.closest('a[href*="#"]');
+        if (!a || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey) return;
+        var u = new URL(a.href, location.href);
+        if (u.origin !== location.origin || u.pathname !== location.pathname || !u.hash) return;
+        var e = document.getElementById(decodeURIComponent(u.hash.slice(1))); if (!e) return;
+        ev.preventDefault();
+        if (location.hash !== u.hash) history.pushState(null, '', u.hash);
+        window.scrollTo({ top: yOf(e), behavior: 'smooth' });
+        arm(900);
+      });
+      ['wheel', 'touchmove', 'keydown'].forEach(function (t) { addEventListener(t, function () { stop = true; }, { passive: true }); });
+      addEventListener('popstate', function () { arm(0); });
+      addEventListener('load', go);
+      if ('ResizeObserver' in window) new ResizeObserver(go).observe(document.body);
+      if (location.hash) arm(0);
+    })();
+  </script>
   <slot name="scripts" />
 </body>
 </html>

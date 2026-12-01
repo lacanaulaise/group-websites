@@ -21,6 +21,11 @@ export default {
     }
     if (url.pathname === '/robots.txt') return robots(url);
     const res = await route(request, env, ctx, url);
+    // Old page that no longer exists (no file extension): send it home rather than a 404.
+    if (res.status === 404 && request.method === 'GET' && !/\.[a-z0-9]{2,5}$/i.test(url.pathname) &&
+        !PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
+      return Response.redirect(new URL(url.pathname.startsWith('/en/') ? '/en/' : '/', url.origin).toString(), 301);
+    }
     // Preview addresses and private pages stay out of search engines.
     if (url.hostname !== SITE_HOST || PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
       const out = new Response(res.body, res);
@@ -35,16 +40,25 @@ const SITE_HOST = 'golden-apple.fr';
 const PRIVATE_PATHS = ['/equipe', '/reservation/', '/en/reservation/', '/api/'];
 
 // Old Wix addresses → new pages (301, so Google and saved links follow).
+// The Wix site had French pages under /fr/ and English without a prefix, plus
+// older SEO pages (bar-rugby-…, pub-quartier-chartrons…). Anything else that
+// no longer exists is sent home by the 404 fallback in fetch().
 function legacyRedirect(p) {
-  const path = p.replace(/\/+$/, '').toLowerCase() || '/';
-  if (path.startsWith('/event-details/') || path === '/events' || path === '/event-details') return '/#evenements';
+  let path = p.replace(/\/+$/, '').toLowerCase() || '/';
+  if (path === '/fr' || path.startsWith('/fr/')) path = path.slice(3) || '/';
+  if (path.startsWith('/event-details') || path.startsWith('/events') || path.startsWith('/event-info')) return '/#evenements';
   const map = {
-    '/menu': '/carte/', '/menu-1': '/carte/', '/order-online': '/carte/',
-    '/reservations': '/reserver/', '/reservation': null, '/book-online': '/reserver/',
-    '/experiences': '/privatisation/', '/experience-details': '/privatisation/',
-    '/about': '/#infos', '/tracker-page': '/', '/blank': '/', '/home': '/', '/accueil': '/',
+    '/menu': '/carte/', '/menu-1': '/carte/', '/menus': '/carte/', '/carte': null, '/order-online': '/carte/', '/food': '/carte/',
+    '/reservations': '/reserver/', '/book-online': '/reserver/', '/booking': '/reserver/', '/reservation': null,
+    '/experiences': '/privatisation/', '/experience-details': '/privatisation/', '/privatisation': null, '/private-events': '/privatisation/',
+    '/about': '/en/#infos', '/contact': '/#infos', '/infos': '/#infos', '/partenaires': '/',
+    '/tracker-page': '/', '/blank': '/', '/home': '/', '/accueil': '/', '/darts': '/#evenements',
   };
-  return map[path] || null;
+  const fr = p.toLowerCase() === '/fr' || p.toLowerCase().startsWith('/fr/');
+  if (path in map) return map[path] || (fr ? path + '/' : null);
+  if (/^\/(bar|pub)[a-z-]*$/.test(path)) return '/'; // old SEO landing pages
+  if (fr && path === '/') return '/';
+  return null;
 }
 
 function robots(url) {
