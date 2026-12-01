@@ -10,7 +10,7 @@ const phone = lang === 'en' ? '+33 5 56 79 03 85' : site.phone;
 const S = {
   lang, pick: b.pick, loading: b.loading, instant: b.instant, request: b.request, none: b.none, send: b.send,
   sendRequest: b.sendRequest, sending: b.sending, okConfirmed: b.okConfirmed, okRequest: b.okRequest, taken: b.taken,
-  fail: b.fail, intro: b.intro, privHref: path(lang, '/privatisation') + '#demande', privLink: b.privLink,
+  fail: b.fail, intro: b.intro, lunch: b.lunch, evening: b.evening, privHref: path(lang, '/privatisation') + '#demande', privLink: b.privLink,
 };
 ---
 <Base title={b.title} description={b.description} lang={lang} page="/reserver">
@@ -30,13 +30,7 @@ const S = {
       <form class="bk-form" id="bk-form" novalidate>
         <fieldset>
           <legend>{b.step1}</legend>
-          <div class="bk-row">
-            <label>{b.type}
-              <select name="type" id="bk-type">
-                <option value="table">{b.typeTable}</option>
-                <option value="privatisation">{b.typePriv}</option>
-              </select>
-            </label>
+          <div class="bk-row bk-row-2">
             <label>{b.date}<input type="date" name="date" id="bk-date" required /></label>
             <label>{b.people}
               <select name="people" id="bk-people">
@@ -73,7 +67,7 @@ const S = {
   <script is:inline slot="scripts" define:vars={{ S }}>
     (function () {
       var form = document.getElementById('bk-form');
-      var dateIn = document.getElementById('bk-date'), peopleIn = document.getElementById('bk-people'), typeIn = document.getElementById('bk-type');
+      var dateIn = document.getElementById('bk-date'), peopleIn = document.getElementById('bk-people');
       var times = document.getElementById('bk-times'), note = document.getElementById('bk-note');
       var details = document.getElementById('bk-details'), send = document.getElementById('bk-send'), status = document.getElementById('bk-status');
       var chosen = null, chosenMode = null, seq = 0, cfg = { autoMax: 8, onlineMax: 20, daysAhead: 60 };
@@ -104,7 +98,7 @@ const S = {
         if (!dateIn.value) { setNote(S.pick); return; }
         var my = ++seq;
         setNote(S.loading);
-        api({ action: 'slots', date: dateIn.value, people: peopleIn.value, type: typeIn.value }).then(function (r) {
+        api({ action: 'slots', date: dateIn.value, people: peopleIn.value }).then(function (r) {
           if (my !== seq) return;
           if (!r || !r.ok) { setNote(S.fail); return; }
           if (!r.slots.length) {
@@ -113,21 +107,28 @@ const S = {
           }
           var req = r.slots[0].mode === 'request';
           setNote(req ? S.request : S.instant);
+          var group = null, lastPeriod = null;
           r.slots.forEach(function (s) {
+            var period = s.time < '16:00' ? S.lunch : S.evening;
+            if (period !== lastPeriod) {
+              lastPeriod = period;
+              var head = document.createElement('p'); head.className = 'bk-period'; head.textContent = period; times.appendChild(head);
+              group = document.createElement('div'); group.className = 'bk-group'; times.appendChild(group);
+            }
             var btn = document.createElement('button');
             btn.type = 'button'; btn.className = 'bk-time'; btn.textContent = s.time.replace(':', 'h');
             btn.setAttribute('role', 'radio'); btn.setAttribute('aria-checked', 'false');
             btn.addEventListener('click', function () {
-              Array.prototype.forEach.call(times.children, function (x) { x.setAttribute('aria-checked', 'false'); x.classList.remove('is-on'); });
+              Array.prototype.forEach.call(times.querySelectorAll('.bk-time'), function (x) { x.setAttribute('aria-checked', 'false'); x.classList.remove('is-on'); });
               btn.setAttribute('aria-checked', 'true'); btn.classList.add('is-on');
               chosen = s.time; chosenMode = s.mode; details.disabled = false;
               send.textContent = s.mode === 'request' ? S.sendRequest : S.send;
             });
-            times.appendChild(btn);
+            group.appendChild(btn);
           });
         }).catch(function () { if (my === seq) setNote(S.fail); });
       }
-      [dateIn, peopleIn, typeIn].forEach(function (el) { el.addEventListener('change', load); });
+      [dateIn, peopleIn].forEach(function (el) { el.addEventListener('change', load); });
 
       form.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -135,7 +136,7 @@ const S = {
         if (!form.reportValidity()) return;
         var fd = new FormData(form);
         var body = { action: 'book', lang: S.lang, time: chosen };
-        ['type', 'date', 'people', 'name', 'phone', 'email', 'comment', 'website'].forEach(function (k) { body[k] = fd.get(k) || ''; });
+        ['date', 'people', 'name', 'phone', 'email', 'comment', 'website'].forEach(function (k) { body[k] = fd.get(k) || ''; });
         send.disabled = true; status.textContent = S.sending;
         api(body).then(function (r) {
           send.disabled = false;
