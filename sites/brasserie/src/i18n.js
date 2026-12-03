@@ -88,6 +88,14 @@ export const T = {
       toShop: 'Acheter en ligne', toFind: 'Où les trouver', temp: '°C',
       formats: 'Formats', fmt: { '33': '33 cl', '75': '75 cl', keg: 'Fût 20 L' },
     },
+    soon: {
+      title: 'Boutique en ligne — bientôt disponible | La Canaulaise',
+      description: 'La boutique en ligne La Canaulaise ouvre bientôt. En attendant, retrouvez nos bières au Pub La Canaulaise à Lacanau ou contactez la brasserie.',
+      label: 'Boutique', h1: 'Bientôt disponible',
+      intro: 'Notre boutique en ligne arrive très vite : packs de bières, coffrets cadeaux, visites et goodies, à retirer à Lacanau.',
+      meanwhile: 'En attendant, nos bières vous attendent au Pub La Canaulaise, et la brasserie répond à toutes vos demandes.',
+      toPub: 'Le Pub La Canaulaise', toContact: 'Contacter la brasserie', toBeers: 'Découvrir nos bières',
+    },
     shop: {
       title: 'Boutique — La Canaulaise, bières artisanales de Lacanau',
       description: 'Commandez nos bières La Canaulaise en ligne : packs de 12 et 24 bouteilles, coffrets cadeaux, visites, affiches et tee-shirts. Retrait à Lacanau.',
@@ -184,6 +192,14 @@ export const T = {
       h1: 'Our beers', intro: 'All our beers are brewed in Lacanau, in 33 cl and 75 cl bottles and 20-litre kegs. Find them in the shop, in our pubs and at our partners.',
       toShop: 'Buy online', toFind: 'Where to find them', temp: '°C',
       formats: 'Formats', fmt: { '33': '33 cl', '75': '75 cl', keg: '20 L keg' },
+    },
+    soon: {
+      title: 'Online shop — coming soon | La Canaulaise',
+      description: 'The La Canaulaise online shop opens soon. Meanwhile, find our beers at Pub La Canaulaise in Lacanau or contact the brewery.',
+      label: 'Shop', h1: 'Coming soon',
+      intro: 'Our online shop is on its way: beer packs, gift sets, brewery tours and merchandise, to collect in Lacanau.',
+      meanwhile: 'Meanwhile, our beers are waiting for you at Pub La Canaulaise, and the brewery is happy to help with any request.',
+      toPub: 'Pub La Canaulaise', toContact: 'Contact the brewery', toBeers: 'Discover our beers',
     },
     shop: {
       title: 'Shop — La Canaulaise craft beer from Lacanau',

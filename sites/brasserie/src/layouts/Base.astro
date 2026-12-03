@@ -37,7 +37,6 @@ const otherHref = path(t.other, page);
         <a href={path(lang, '/visites')} aria-current={page === '/visites' ? 'page' : undefined}>{t.nav.visits}</a>
         <a href={path(lang, '/evenements')} aria-current={page === '/evenements' ? 'page' : undefined}>{t.nav.events}</a>
         <a href={path(lang, '/pros')} aria-current={page === '/pros' ? 'page' : undefined}>{t.nav.pros}</a>
-        <a href={path(lang, '/ou-nous-trouver')} aria-current={page === '/ou-nous-trouver' ? 'page' : undefined}>{t.nav.find}</a>
         <a class="lang" href={otherHref} hreflang={t.other} lang={t.other} aria-label={t.otherAria}>{t.otherLabel}</a>
         <a class="btn btn-brass" href={path(lang, '/boutique')}>{t.nav.shop}</a>
       </nav>

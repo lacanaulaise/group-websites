@@ -60,6 +60,7 @@ function legacyRedirect(p) {
     '/privatisation-salle-lacanau': PUB + '/privatisation/',
     '/australien-pub-hourtin-page': '/#pubs', '/buvette-de-la-gaite': '/#pubs',
     '/visiter-brasserie-artisanale-lacanau': '/visites/', '/brasserie-la-canaulaise': '/#brasserie',
+    '/ou-nous-trouver': '/', // page hidden for now (pages/_ou-nous-trouver.astro)
     '/location-tireuse-bière-lacanau': '/evenements/', '/location-tireuse-biere-lacanau': '/evenements/',
   };
   return map[path] ? L(map[path]) : null;
