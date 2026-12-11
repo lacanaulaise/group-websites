@@ -386,7 +386,8 @@ const EV_KEYWORDS = {
   nfl: /\bnfl\b|super ?bowl/, concert: /concert|live music|en live|\blive\b|groupe/,
 };
 const EV_STOP = new Set(['match', 'soiree', 'night', 'nuit', 'pour', 'avec', 'dans', 'notre', 'votre', 'live', 'the', 'and', 'les', 'des', 'une', 'day', 'party', 'evening', 'special',
-  'pint', 'pints', 'biere', 'bieres', 'beer', 'beers', 'pub', 'bar', 'golden', 'apple', 'canaulaise', 'contre']);
+  'pint', 'pints', 'biere', 'bieres', 'beer', 'beers', 'pub', 'bar', 'golden', 'apple', 'canaulaise', 'contre',
+  'concert', 'karaoke', 'quiz', 'tournoi', 'flechettes', 'rugby', 'foot', 'samedi', 'vendredi', 'dimanche']);
 const EV_MONTHS = ['janv', 'fevr', 'mars', 'avri', 'mai', 'juin', 'juil', 'aout', 'sept', 'octo', 'nove', 'dece'];
 const EV_DATE_RE = /\b(\d{1,2})(?:er)? (janv|fevr|mars|avri|mai|juin|juil|aout|sept|octo|nove|dece)[a-z]*/g;
 const evNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
