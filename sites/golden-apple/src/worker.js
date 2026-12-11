@@ -397,6 +397,8 @@ const EV_KEYWORDS = {
 };
 const EV_STOP = new Set(['match', 'soiree', 'night', 'nuit', 'pour', 'avec', 'dans', 'notre', 'votre', 'live', 'the', 'and', 'les', 'des', 'une', 'day', 'party', 'evening', 'special',
   'pint', 'pints', 'biere', 'bieres', 'beer', 'beers', 'pub', 'bar', 'golden', 'apple', 'canaulaise', 'contre']);
+const EV_MONTHS = ['janv', 'fevr', 'mars', 'avri', 'mai', 'juin', 'juil', 'aout', 'sept', 'octo', 'nove', 'dece'];
+const EV_DATE_RE = /\b(\d{1,2})(?:er)? (janv|fevr|mars|avri|mai|juin|juil|aout|sept|octo|nove|dece)[a-z]*/g;
 const evNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 async function igMediaApi(env, limit) {
@@ -446,16 +448,24 @@ async function instagramArchive(request, env, ctx) {
 function igPhotoFor(ev, posts) {
   const words = (evNorm(ev.name).match(/[a-z0-9]{3,}/g) || []).filter((w) => !EV_STOP.has(w));
   const kw = EV_KEYWORDS[ev.category];
+  const [, mm, dd] = String(ev.date || '').split('-');
+  const evDay = +dd + '/' + +mm;
   let best = null, bestScore = 0;
   for (const p of posts) {
     // Skip weekly programme / agenda posts: they mention every kind of event.
     if (/program|planning|agenda|this week|cette semaine|de la semaine|du mois/.test(p.text)) continue;
     if (Object.values(EV_KEYWORDS).filter((re) => re.test(p.text)).length >= 3) continue;
+    // A flyer announcing another date ("samedi 19 décembre") is only good for that date.
+    const dates = [...p.text.matchAll(EV_DATE_RE)].map((m) => +m[1] + '/' + (EV_MONTHS.indexOf(m[2].slice(0, 4)) + 1));
+    if (dates.length && !dates.includes(evDay)) continue;
     let score = words.filter((w) => new RegExp('\\b' + w + '\\b').test(p.text)).length * 2;
     if (kw && kw.test(p.text)) score += 1;
     if (score > bestScore) { best = p; bestScore = score; } // posts are newest first: ties keep the newest
   }
-  return bestScore >= 2 || (best && kw && kw.test(best.text)) ? best : null;
+  if (!best) return null;
+  // Named events (concerts, theme nights) need their own words in the caption; another band's flyer won't do.
+  if (/^(concert|soiree|special)$/.test(ev.category || '') ? bestScore < 2 : !(bestScore >= 2 || (kw && kw.test(best.text)))) return null;
+  return best;
 }
 
 // Events without their own photo (Facebook cover) get one from the Instagram archive.
