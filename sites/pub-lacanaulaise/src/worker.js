@@ -404,7 +404,7 @@ async function igMediaApi(env, limit) {
 
 async function instagramArchive(request, env, ctx) {
   const cache = caches.default;
-  const cacheKey = new Request(new URL('/api/instagram-archive?v=1', request.url).toString());
+  const cacheKey = new Request(new URL('/api/instagram-archive?v=2', request.url).toString());
   const cached = await cache.match(cacheKey);
   if (cached) return cached.json();
   let url = await igMediaApi(env, 100);
@@ -438,6 +438,9 @@ function igPhotoFor(ev, posts) {
   const kw = EV_KEYWORDS[ev.category];
   let best = null, bestScore = 0;
   for (const p of posts) {
+    // Skip weekly programme / agenda posts: they mention every kind of event.
+    if (/program|planning|agenda|this week|cette semaine|de la semaine|du mois/.test(p.text)) continue;
+    if (Object.values(EV_KEYWORDS).filter((re) => re.test(p.text)).length >= 3) continue;
     let score = words.filter((w) => new RegExp('\\b' + w + '\\b').test(p.text)).length * 2;
     if (kw && kw.test(p.text)) score += 1;
     if (score > bestScore) { best = p; bestScore = score; } // posts are newest first: ties keep the newest
