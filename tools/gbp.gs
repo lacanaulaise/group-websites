@@ -50,7 +50,7 @@ var GBP_PHOTOS_PER_DAY = 1;    // new photos per listing per day
 var GBP_SITES = [
   { match: /golden apple/i, site: 'https://golden-apple.fr', events: 'oui', menu: 'oui', photos: 'oui' },
   { match: /pub.*canaulaise|canaulaise.*pub/i, site: 'https://lacanaulaise-pub.fr', events: 'oui', menu: 'oui', photos: 'non' },
-  { match: /brasserie|canaulaise/i, site: 'https://lacanaulaise.fr', events: 'non', menu: 'non', photos: 'oui' },
+  { match: /brasserie|brasseurs de l.oc|canaulaise/i, site: 'https://lacanaulaise.fr', events: 'non', menu: 'non', photos: 'oui' },
 ];
 
 var GBP_TABS = {
