@@ -316,9 +316,9 @@ const S = {
         body.append(when, h3, p); card.append(img, body); grid.appendChild(card);
       }
 
-      // Agenda: everything in the next 7 days, by day.
+      // Agenda: the next 7 days, by day — only what isn't already on a card (hidden when nothing is left).
       const limit = ymd(new Date(Date.now() + 7 * 864e5));
-      const week = d.events.filter((e) => dayOf(e) <= limit);
+      const week = d.events.filter((e) => dayOf(e) <= limit && !picks.includes(e));
       const box = document.getElementById('agenda');
       if (!week.length || !box) return;
       const days = new Map();
