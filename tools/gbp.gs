@@ -154,17 +154,28 @@ function gbpSyncEvents() {
       var created = 0, updated = 0, removed = 0;
       wanted.forEach(function (w) {
         var r = byKey[w.key];
-        if (!r) {
-          var post = gbpFetch_('https://mybusiness.googleapis.com/v4/' + gbpV4_(loc) + '/localPosts', 'post', w.body);
-          sh.appendRow([w.key, loc['Fiche ID'], post.name, w.title, w.date, w.hash, gbpNow_(), 'en ligne']);
-          created++;
-        } else if (r['Empreinte'] !== w.hash) {
-          gbpFetch_('https://mybusiness.googleapis.com/v4/' + r['Post'] +
-            '?updateMask=summary,event,media,callToAction', 'patch', w.body);
-          sh.getRange(r._row, 6).setValue(w.hash);
-          updated++;
-        }
         if (r) r._seen = true;
+        try {
+          if (!r) {
+            var post = gbpPostWithFallback_(function (b) {
+              return gbpFetch_('https://mybusiness.googleapis.com/v4/' + gbpV4_(loc) + '/localPosts', 'post', b);
+            }, w.body);
+            sh.appendRow([w.key, loc['Fiche ID'], post.name, w.title, w.date, w.hash, gbpNow_(), 'en ligne']);
+            created++;
+          } else if (r['Empreinte'] !== w.hash) {
+            gbpPostWithFallback_(function (b) {
+              return gbpFetch_('https://mybusiness.googleapis.com/v4/' + r['Post'] +
+                '?updateMask=summary,event,media,callToAction', 'patch', b);
+            }, w.body);
+            sh.getRange(r._row, 6).setValue(w.hash);
+            updated++;
+          }
+        } catch (err) {
+          // One bad event must not stop the others; log it with the details Google gave.
+          errors.push('Événement « ' + w.title + ' » (' + w.date + ') : ' + err.message);
+          gbpLog_('Événements', loc['Fiche'], 'ÉCHEC « ' + w.title + ' » ' + w.date + ' : ' + err.message +
+            ' | ' + JSON.stringify(w.body).slice(0, 600));
+        }
       });
       // Removed from the website before it happened = cancelled: take its post down.
       var today = Utilities.formatDate(new Date(), GBP_TZ, 'yyyy-MM-dd');
@@ -216,6 +227,15 @@ function gbpEventPosts_(events, site, venue, now) {
   });
   out.sort(function (a, b) { return a.key < b.key ? -1 : 1; });
   return out.slice(0, GBP_EVENT_MAX);
+}
+
+// Google sometimes can't fetch an event photo (400): post it again without the photo.
+function gbpPostWithFallback_(send, body) {
+  try { return send(body); } catch (err) {
+    if (!body.media || !/HTTP 400/.test(err.message)) throw err;
+    var b = JSON.parse(JSON.stringify(body)); delete b.media;
+    return send(b);
+  }
 }
 
 // Calendar events use the site's WebP photos; Google only takes JPG/PNG (copies in /img/gbp/).
@@ -451,7 +471,7 @@ function gbpAuditAttributes() {
       var cur = gbpFetch_('https://mybusinessbusinessinformation.googleapis.com/v1/' + loc['Fiche ID'] + '/attributes', 'get');
       (cur.attributes || []).forEach(function (a) { current[a.name.replace(/^.*attributes\//, '')] = a; });
       var meta = gbpPaged_('https://mybusinessbusinessinformation.googleapis.com/v1/attributes?parent=' + loc['Fiche ID'] +
-        '&languageCode=fr&regionCode=FR&pageSize=200', 'attributeMetadata');
+        '&pageSize=200', 'attributeMetadata');
       meta.forEach(function (m) {
         if (m.deprecated) return;
         var code = m.parent.replace(/^attributes\//, '');
@@ -511,8 +531,16 @@ function gbpFetch_(url, method, body) {
   var code = res.getResponseCode(), txt = res.getContentText();
   if (code >= 300) {
     var msg = txt;
-    try { msg = JSON.parse(txt).error.message; } catch (e) { /* keep raw */ }
-    throw new Error('HTTP ' + code + ' ' + String(msg).slice(0, 300));
+    try {
+      var e = JSON.parse(txt).error; msg = e.message;
+      // Google puts the real reason (which field) in error.details.
+      (e.details || []).forEach(function (d) {
+        (d.fieldViolations || []).forEach(function (v) { msg += ' [' + v.field + ': ' + v.description + ']'; });
+        if (d.reason) msg += ' [' + d.reason + ']';
+        (d.errorDetails || []).forEach(function (x) { msg += ' [' + (x.field || '') + ' ' + (x.message || x.code || '') + ']'; });
+      });
+    } catch (e2) { /* keep raw */ }
+    throw new Error('HTTP ' + code + ' ' + String(msg).slice(0, 800));
   }
   return txt ? JSON.parse(txt) : {};
 }
