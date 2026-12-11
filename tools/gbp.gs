@@ -588,3 +588,21 @@ function gbpHash_(s) {
 }
 
 if (typeof module !== 'undefined') module.exports = { gbpEventPosts_: gbpEventPosts_, gbpFoodMenus_: gbpFoodMenus_, gbpEventImage_: gbpEventImage_, gbpSuggest_: gbpSuggest_ };
+
+// ---------------------------------------------------------------------------
+// Checks what Google did with each post (LIVE, PROCESSING, REJECTED) → Posts column I.
+function gbpCheckPosts() {
+  var sh = gbpSheet_().getSheetByName('Posts');
+  sh.getRange(1, 9, 1, 2).setValues([['État Google', 'Vérifié le']]);
+  var n = { LIVE: 0 }, other = [];
+  gbpRows_(sh).forEach(function (r) {
+    if (r['Statut'] !== 'en ligne' || !r['Post']) return;
+    var state;
+    try { state = gbpFetch_('https://mybusiness.googleapis.com/v4/' + r['Post'], 'get').state || '?'; }
+    catch (err) { state = 'ÉCHEC ' + err.message; }
+    sh.getRange(r._row, 9, 1, 2).setValues([[state, gbpNow_()]]);
+    n[state] = (n[state] || 0) + 1;
+    if (state !== 'LIVE') other.push(r['Événement'] + ' ' + r['Date'] + ' : ' + state);
+  });
+  gbpLog_('Posts', '', JSON.stringify(n) + (other.length ? ' | ' + other.join(' ; ') : ''));
+}
