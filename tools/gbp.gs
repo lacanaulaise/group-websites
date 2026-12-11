@@ -209,7 +209,9 @@ function gbpEventPosts_(events, site, venue, now) {
     if (!title) return;
     var date = Utilities.formatDate(start, GBP_TZ, 'yyyy-MM-dd');
     var schedule = { startDate: gbpDate_(start), endDate: gbpDate_(e.allDay ? start : end) };
-    if (!e.allDay) { schedule.startTime = gbpTime_(start); schedule.endTime = gbpTime_(end); }
+    // Google needs start < end: an event with no time is posted as the whole day (00:00–23:59).
+    if (e.allDay) { schedule.startTime = { hours: 0, minutes: 0 }; schedule.endTime = { hours: 23, minutes: 59 }; }
+    else { schedule.startTime = gbpTime_(start); schedule.endTime = gbpTime_(end); }
     var label = e.label ? e.label + ' — ' : '';
     var when = e.allDay ? Utilities.formatDate(start, GBP_TZ, 'dd/MM')
       : Utilities.formatDate(start, GBP_TZ, "dd/MM 'à' HH'h'mm").replace('h00', 'h');
