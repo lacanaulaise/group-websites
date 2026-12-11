@@ -315,22 +315,8 @@ async function instagramFeed(request, env, ctx) {
   const cacheKey = new Request(new URL('/api/instagram-raw?v=1', request.url).toString());
   const cached = await cache.match(cacheKey);
   if (cached) return cached.json();
-  const fields = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
-  let api;
-  const igToken = await instagramToken(env);
-  if (igToken && igToken.startsWith('EAA') && env.IG_USER_ID) {
-    // Unified login (Facebook Login for Business) → system user token, never expires.
-    api = `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=24&access_token=${encodeURIComponent(igToken)}`;
-  } else if (igToken && !igToken.startsWith('EAA')) {
-    // "Instagram API with Instagram Login": token from the Instagram professional account itself.
-    api = `https://graph.instagram.com/me/media?fields=${fields}&limit=24&access_token=${encodeURIComponent(igToken)}`;
-  } else if ((env.META_TOKEN || env.IG_ACCESS_TOKEN) && env.IG_USER_ID) {
-    // Facebook-linked route (Page with a linked Instagram account).
-    api = `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=24` +
-      `&access_token=${encodeURIComponent(env.META_TOKEN || env.IG_ACCESS_TOKEN)}`;
-  } else {
-    return { error: 'no Instagram token set' };
-  }
+  const api = await igMediaApi(env, 24);
+  if (!api) return { error: 'no Instagram token set' };
   const res = await fetch(api);
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
@@ -373,7 +359,8 @@ async function instagramImage(request, env, ctx, id) {
   if (cached) return cached;
 
   const feed = await instagramFeed(request, env, ctx);
-  const post = (feed.posts || []).find((p) => p.id === id);
+  let post = (feed.posts || []).find((p) => p.id === id);
+  if (!post) post = ((await instagramArchive(request, env, ctx)).posts || []).find((p) => p.id === id);
   if (!post) return new Response('Not found', { status: 404 });
   const img = await fetch(post.src);
   if (!img.ok) return new Response('Image unavailable', { status: 502 });
@@ -385,6 +372,89 @@ async function instagramImage(request, env, ctx, id) {
   });
   ctx.waitUntil(cache.put(cacheKey, response.clone()));
   return response;
+}
+
+// --- Instagram archive → photos for events -----------------------------------------------------
+// Up to ~300 past posts (cached 1 day). An event with no photo of its own gets the most recent
+// past post whose caption matches it (karaoke, rugby/UBB, quiz, darts, the event's own words…).
+const IG_ARCHIVE_TTL = 24 * 60 * 60;
+const IG_ARCHIVE_PAGES = 3;
+const EV_KEYWORDS = {
+  karaoke: /karaok/, quiz: /quiz|blind ?test/, flechettes: /darts?\b|flechette/, tournoi: /darts?\b|flechette|tournoi/,
+  rugby: /rugby|\bubb\b|top ?14|6 nations|six nations|xv de france|champions cup/,
+  foot: /foot|ligue 1|\bpsg\b|\bom\b|girondins|champions league|ligue des champions|coupe du monde/,
+  nfl: /\bnfl\b|super ?bowl/, concert: /concert|live music|en live|\blive\b|groupe/,
+};
+const EV_STOP = new Set(['match', 'soiree', 'night', 'nuit', 'pour', 'avec', 'dans', 'notre', 'votre', 'live', 'the', 'and', 'les', 'des', 'une', 'day', 'party', 'evening', 'special',
+  'pint', 'pints', 'biere', 'bieres', 'beer', 'beers', 'pub', 'bar', 'golden', 'apple', 'canaulaise', 'contre']);
+const evNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+async function igMediaApi(env, limit) {
+  const fields = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
+  const igToken = await instagramToken(env);
+  if (igToken && igToken.startsWith('EAA') && env.IG_USER_ID)
+    return `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(igToken)}`;
+  if (igToken && !igToken.startsWith('EAA'))
+    return `https://graph.instagram.com/me/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(igToken)}`;
+  const t = env.META_TOKEN || env.IG_ACCESS_TOKEN;
+  if (t && env.IG_USER_ID)
+    return `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(t)}`;
+  return null;
+}
+
+async function instagramArchive(request, env, ctx) {
+  const cache = caches.default;
+  const cacheKey = new Request(new URL('/api/instagram-archive?v=1', request.url).toString());
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached.json();
+  let url = await igMediaApi(env, 100);
+  const t = env.META_TOKEN || env.IG_ACCESS_TOKEN;
+  const backup = t && env.IG_USER_ID ? `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=100&access_token=${encodeURIComponent(t)}` : null;
+  if (!url) url = backup;
+  if (!url) return { posts: [] };
+  const posts = [];
+  for (let i = 0; i < IG_ARCHIVE_PAGES && url; i++) {
+    let res = await fetch(url);
+    if (!res.ok && i === 0 && backup && url !== backup) res = await fetch(url = backup); // Facebook-linked route as a second try
+    if (!res.ok) break;
+    const data = await res.json();
+    for (const p of data.data || []) {
+      const src = p.media_type === 'VIDEO' ? p.thumbnail_url : p.media_url;
+      if (!src || /#nosite\b/i.test(p.caption || '')) continue;
+      posts.push({ id: p.id, src, text: evNorm(p.caption), timestamp: p.timestamp });
+    }
+    url = data.paging && data.paging.next;
+  }
+  const out = { fetchedAt: new Date().toISOString(), posts };
+  if (posts.length) ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(out), {
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${IG_ARCHIVE_TTL}` },
+  })));
+  return out;
+}
+
+// Best past post for an event: words of its name count double, its category's keywords once.
+function igPhotoFor(ev, posts) {
+  const words = (evNorm(ev.name).match(/[a-z0-9]{3,}/g) || []).filter((w) => !EV_STOP.has(w));
+  const kw = EV_KEYWORDS[ev.category];
+  let best = null, bestScore = 0;
+  for (const p of posts) {
+    let score = words.filter((w) => new RegExp('\\b' + w + '\\b').test(p.text)).length * 2;
+    if (kw && kw.test(p.text)) score += 1;
+    if (score > bestScore) { best = p; bestScore = score; } // posts are newest first: ties keep the newest
+  }
+  return bestScore >= 2 || (best && kw && kw.test(best.text)) ? best : null;
+}
+
+// Events without their own photo (Facebook cover) get one from the Instagram archive.
+async function withInstagramPhotos(list, request, env, ctx) {
+  const need = list.filter((e) => !/^\/api\/ev-img\//.test(e.img || ''));
+  if (!need.length) return list;
+  const arch = await instagramArchive(request, env, ctx).catch(() => ({ posts: [] }));
+  for (const e of need) {
+    const p = igPhotoFor(e, arch.posts || []);
+    if (p) { e.img = `/api/ig-img/${p.id}`; e.imgSource = 'instagram'; }
+  }
+  return list;
 }
 
 // --- Facebook events ------------------------------------------------------------------
@@ -512,7 +582,8 @@ async function events(request, env, ctx) {
     .sort((a, b) => (a.date + (a.time || '99')).localeCompare(b.date + (b.time || '99')));
   // facebook: how many upcoming Page events were read, or why not (no token value is ever returned).
   const facebook = fb.error ? { error: String(fb.error).replace(/EAA[A-Za-z0-9]+|IG[A-Za-z0-9]{20,}/g, '[token]').slice(0, 120) } : { events: (fb.events || []).length };
-  return json({ fetchedAt: new Date().toISOString(), facebook, events: upcoming.slice(0, 40) }, 200, { 'Cache-Control': 'public, max-age=300' });
+  const shown = await withInstagramPhotos(upcoming.slice(0, 40), request, env, ctx);
+  return json({ fetchedAt: new Date().toISOString(), facebook, events: shown }, 200, { 'Cache-Control': 'public, max-age=300' });
 }
 
 async function eventImage(request, env, ctx, id) {

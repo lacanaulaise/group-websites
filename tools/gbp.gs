@@ -197,7 +197,7 @@ function gbpSyncEvents() {
 }
 
 // One post per upcoming event (next GBP_EVENT_DAYS days, at most GBP_EVENT_MAX).
-// Stock photos only fit these categories (band/singer, dartboard); karaoke, matches, quiz… go up without a photo.
+// Stock photos only fit these categories (band/singer, dartboard); otherwise only a matching Instagram post, or no photo.
 var GBP_EVENT_PHOTO_OK = /^(concert|flechettes|tournoi)$/;
 
 function gbpEventPosts_(events, site, venue, now) {
@@ -221,8 +221,8 @@ function gbpEventPosts_(events, site, venue, now) {
       : Utilities.formatDate(start, GBP_TZ, "dd/MM 'à' HH'h'mm").replace('h00', 'h');
     var summary = e.description ? String(e.description).trim()
       : label + String(e.name).trim() + ', le ' + when + ' au ' + venue + '. Toutes les infos et les autres événements sur notre site.';
-    // Only a photo that shows this kind of event: its own (Facebook cover) or a category with a fitting stock photo.
-    var img = (/^\/api\/ev-img\//.test(e.img || '') || GBP_EVENT_PHOTO_OK.test(e.category || '')) ? gbpEventImage_(e.img, site) : '';
+    // Only a photo that shows this kind of event: its own (Facebook cover), a past Instagram post about it, or a category with a fitting stock photo.
+    var img = (/^\/api\/(ev|ig)-img\//.test(e.img || '') || GBP_EVENT_PHOTO_OK.test(e.category || '')) ? gbpEventImage_(e.img, site) : '';
     var body = {
       languageCode: 'fr', topicType: 'EVENT', summary: gbpClip_(summary, 1400),
       event: { title: title, schedule: schedule },
@@ -250,7 +250,7 @@ function gbpEventImage_(img, site) {
   if (!img) return '';
   var m = String(img).match(/^\/img\/photos\/([a-z0-9-]+?)(-card|-sq)?\.webp$/);
   if (m) return site + '/img/gbp/' + m[1] + '.jpg';
-  if (/^\/api\/ev-img\//.test(img)) return site + img; // Facebook event cover (JPEG)
+  if (/^\/api\/(ev|ig)-img\//.test(img)) return site + img; // Facebook cover or past Instagram post (JPEG)
   return /^https?:/.test(img) && /\.(jpe?g|png)(\?|$)/i.test(img) ? img : '';
 }
 
