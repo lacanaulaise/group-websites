@@ -1,0 +1,26 @@
+---
+// Served with a real 404 status by the Worker (assets not_found_handling: "404-page"),
+// so Google drops addresses that no longer exist instead of reporting soft 404s.
+import Base from '../layouts/Base.astro';
+---
+<Base page="/" noindex title="Page introuvable — La Canaulaise" description="Cette page n'existe pas ou plus.">
+  <section class="section">
+    <div class="wrap legal">
+      <h1>Page introuvable</h1>
+      <p>Cette page n'existe pas ou a été déplacée. <a href="/">Retour à l'accueil</a></p>
+      <ul>
+        <li><a href="/bieres/">Nos bières</a></li>
+        <li><a href="/visites/">Visiter la brasserie</a></li>
+        <li><a href="/evenements/">Tireuses pour vos événements</a></li>
+        <li><a href="/pros/">Professionnels</a></li>
+      </ul>
+      <p lang="en">This page doesn't exist or has moved. <a href="/en/">Back to the home page</a></p>
+      <ul lang="en">
+        <li><a href="/en/bieres/">Our beers</a></li>
+        <li><a href="/en/visites/">Brewery tours</a></li>
+        <li><a href="/en/evenements/">Beer dispensers for events</a></li>
+        <li><a href="/en/pros/">Trade</a></li>
+      </ul>
+    </div>
+  </section>
+</Base>

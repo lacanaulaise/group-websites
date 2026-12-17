@@ -25,10 +25,7 @@ export default {
     }
     if (url.pathname === '/robots.txt') return robots(url);
     const res = await route(request, env, ctx, url);
-    // A page that no longer exists (no file extension): send it home rather than a 404.
-    if (res.status === 404 && request.method === 'GET' && !/\.[a-z0-9]{2,5}$/i.test(url.pathname) && !url.pathname.startsWith('/api/')) {
-      return Response.redirect(new URL(url.pathname.startsWith('/en/') ? '/en/' : '/', url.origin).toString(), 301);
-    }
+    // Anything else that doesn't exist gets the 404 page with a real 404 status (no soft 404s for Google).
     // Preview addresses stay out of search engines.
     if (host !== SITE_HOST || url.pathname.startsWith('/api/')) {
       const out = new Response(res.body, res);

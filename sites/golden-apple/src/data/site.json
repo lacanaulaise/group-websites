@@ -35,5 +35,19 @@
       "url": ""
     }
   ],
-  "url": "https://golden-apple.fr"
+  "url": "https://golden-apple.fr",
+  "schema": {
+    "type": "BarOrPub",
+    "streetAddress": "46 rue Borie",
+    "postalCode": "33300",
+    "locality": "Bordeaux",
+    "founded": "1989",
+    "cuisine": [
+      "Burgers",
+      "Tapas"
+    ],
+    "logo": "/img/logo-gold.png",
+    "menu": true,
+    "booking": true
+  }
 }

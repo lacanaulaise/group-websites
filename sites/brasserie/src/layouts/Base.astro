@@ -7,12 +7,15 @@ import '@fontsource/satisfy/400.css';
 import '../styles/site.css';
 import site from '../data/site.json';
 import { T, path } from '../i18n.js';
+import { ogTags, jsonLd } from '../seo.js';
 
-interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; }
-const { title, description, lang = 'fr', page = '/' } = Astro.props;
+interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; noindex?: boolean; image?: string; }
+const { title, description, lang = 'fr', page = '/', noindex = false, image } = Astro.props;
 const t = T[lang];
 const home = path(lang, '/');
 const otherHref = path(t.other, page);
+const og = Object.entries(ogTags({ title, description, lang, pathname: Astro.url.pathname, image })).filter(([, v]) => v);
+const ld = jsonLd({ lang, description: T[lang].home.description });
 ---
 <!doctype html>
 <html lang={t.htmlLang}>
@@ -21,6 +24,10 @@ const otherHref = path(t.other, page);
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{title}</title>
   <meta name="description" content={description} />
+  {noindex && <meta name="robots" content="noindex" />}
+  {og.map(([k, v]) => <meta property={k} content={v} />)}
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json" set:html={ld} />
   <link rel="canonical" href={site.url + Astro.url.pathname} />
   <link rel="alternate" hreflang="fr" href={site.url + path('fr', page)} />
   <link rel="alternate" hreflang="en" href={site.url + path('en', page)} />
