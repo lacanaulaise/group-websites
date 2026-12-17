@@ -63,5 +63,13 @@
       "url": ""
     }
   ],
-  "url": "https://lacanaulaise.fr"
+  "url": "https://lacanaulaise.fr",
+  "schema": {
+    "type": "Brewery",
+    "streetAddress": "43 rue du Général de Gaulle",
+    "postalCode": "33680",
+    "locality": "Lacanau",
+    "founded": "2018",
+    "logo": "/img/logo.svg"
+  }
 }

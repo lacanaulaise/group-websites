@@ -31,5 +31,19 @@
       "url": ""
     }
   ],
-  "url": "https://lacanaulaise-pub.fr"
+  "url": "https://lacanaulaise-pub.fr",
+  "schema": {
+    "type": "BarOrPub",
+    "streetAddress": "7-9 rue du Maréchal Leclerc",
+    "postalCode": "33680",
+    "locality": "Lacanau",
+    "founded": "2022",
+    "cuisine": [
+      "Tapas",
+      "Burgers"
+    ],
+    "logo": "/img/logo-pub.png",
+    "menu": true,
+    "booking": true
+  }
 }

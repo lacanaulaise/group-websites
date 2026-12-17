@@ -253,6 +253,29 @@ const S = {
       const label = (e) => S.cat[e.category] || e.label || '';
       // Generic calendar titles get translated; match and event names stay as written.
       for (const e of d.events) e.name = S.titles[e.name] || e.name;
+      // Events as schema.org data, so Google can show them (it reads JSON-LD added after load).
+      try {
+        const venue = JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)['@graph'][0];
+        const paris = (s) => {
+          if (/(Z|[+-]\d\d:?\d\d)$/.test(s)) return s;
+          const off = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' })
+            .formatToParts(new Date(s + 'Z')).find((p) => p.type === 'timeZoneName').value.replace('GMT', '');
+          return s.slice(0, 19) + (off || '+00:00');
+        };
+        const ld = document.createElement('script');
+        ld.type = 'application/ld+json';
+        ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': d.events.slice(0, 15).map((e) => ({
+          '@type': 'Event', name: e.name, description: label(e) || undefined,
+          startDate: e.allDay ? dayOf(e) : paris(e.start),
+          eventStatus: 'https://schema.org/EventScheduled',
+          eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+          location: { '@type': 'Place', name: venue.name, address: venue.address },
+          image: new URL(e.img && !e.img.startsWith('/api/') ? e.img : '/img/og.jpg', venue.url).href, // /api/ is closed to crawlers
+          url: e.url || venue.url + '#evenements',
+          organizer: { '@type': 'Organization', name: venue.name, url: venue.url },
+        })) });
+        document.head.appendChild(ld);
+      } catch (err) { /* structured data is optional */ }
       const today = ymd(new Date());
 
       const tonight = d.events.filter((e) => dayOf(e) === today);

@@ -21,11 +21,7 @@ export default {
     }
     if (url.pathname === '/robots.txt') return robots(url);
     const res = await route(request, env, ctx, url);
-    // Old page that no longer exists (no file extension): send it home rather than a 404.
-    if (res.status === 404 && request.method === 'GET' && !/\.[a-z0-9]{2,5}$/i.test(url.pathname) &&
-        !PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
-      return Response.redirect(new URL(url.pathname.startsWith('/en/') ? '/en/' : '/', url.origin).toString(), 301);
-    }
+    // Anything else that doesn't exist gets the 404 page with a real 404 status (no soft 404s for Google).
     // Preview addresses and private pages stay out of search engines.
     if (url.hostname !== SITE_HOST || PRIVATE_PATHS.some((p) => url.pathname.startsWith(p))) {
       const out = new Response(res.body, res);
@@ -42,7 +38,7 @@ const PRIVATE_PATHS = ['/equipe', '/reservation/', '/en/reservation/', '/api/'];
 // Old Wix addresses → new pages (301, so Google and saved links follow).
 // The Wix site had French pages under /fr/ and English without a prefix, plus
 // older SEO pages (bar-rugby-…, pub-quartier-chartrons…). Anything else that
-// no longer exists is sent home by the 404 fallback in fetch().
+// no longer exists gets the 404 page.
 function legacyRedirect(p) {
   let path = p.replace(/\/+$/, '').toLowerCase() || '/';
   if (path === '/fr' || path.startsWith('/fr/')) path = path.slice(3) || '/';
