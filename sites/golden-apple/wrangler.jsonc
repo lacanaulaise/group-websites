@@ -13,6 +13,9 @@
   // Newsletter (Brevo): secret BREVO_API_KEY in the dashboard; until it is set, sign-ups only go to the Sheet.
   //   BREVO_LIST_ID = this venue's list, BREVO_DOI_TEMPLATE_FR/_EN = double opt-in confirmation templates.
   "vars": {
+    // Brevo list "Newsletter …" and its double opt-in template (bilingual FR/EN, so no _EN template)
+    "BREVO_LIST_ID": "3",
+    "BREVO_DOI_TEMPLATE_FR": "1",
     // Golden Apple Instagram account (@goldenapplepub)
     "IG_USER_ID": "17841465274001610",
     // Tab EVENEMENTS GOLDEN APPLE of the same Sheet (tools/web_events.gs, hourly from the pub calendar)
