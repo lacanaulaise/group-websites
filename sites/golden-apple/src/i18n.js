@@ -101,6 +101,7 @@ export const T = {
       fail: 'L’envoi n’a pas fonctionné. Réessayez ou appelez-nous au 05 56 79 03 85.',
       loadFail: 'Impossible d’afficher les horaires pour le moment. Réessayez dans un instant ou appelez-nous au 05 56 79 03 85.',
       consent: 'Vos coordonnées servent uniquement à gérer votre réservation.',
+      newsletter: 'Je veux recevoir la newsletter du pub (une fois par mois). Vous recevrez un e-mail pour confirmer, et pourrez vous désinscrire en un clic.',
     },
     manage: {
       title: 'Votre réservation — The Golden Apple', description: 'Voir ou annuler votre réservation au Golden Apple.',
@@ -205,6 +206,7 @@ export const T = {
       fail: 'Sending failed. Please try again or call us on +33 5 56 79 03 85.',
       loadFail: 'We can’t show the times right now. Please try again shortly or call us on +33 5 56 79 03 85.',
       consent: 'Your details are only used to manage your booking.',
+      newsletter: "Send me the pub's newsletter (once a month). We'll email you to confirm, and you can unsubscribe in one click.",
     },
     manage: {
       title: 'Your booking — The Golden Apple', description: 'View or cancel your booking at The Golden Apple.',

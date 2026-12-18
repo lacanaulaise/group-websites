@@ -123,6 +123,7 @@ export const T = {
       fail: 'L’envoi n’a pas fonctionné. Réessayez ou appelez-nous au 05 40 43 00 16.',
       loadFail: 'Impossible d’afficher les horaires pour le moment. Réessayez dans un instant ou appelez-nous au 05 40 43 00 16.',
       consent: 'Vos coordonnées servent uniquement à gérer votre réservation.',
+      newsletter: 'Je veux recevoir la newsletter du pub (une fois par mois). Vous recevrez un e-mail pour confirmer, et pourrez vous désinscrire en un clic.',
     },    manage: {
       title: 'Votre réservation — Pub La Canaulaise', description: 'Voir ou annuler votre réservation au Pub La Canaulaise.',
       h1: 'Votre réservation', loading: 'Chargement…', notFound: 'Réservation introuvable. Vérifiez le lien dans votre e-mail ou appelez-nous.',
@@ -247,6 +248,7 @@ export const T = {
       fail: 'Sending failed. Please try again or call us on +33 5 56 79 03 85.',
       loadFail: 'We can’t show the times right now. Please try again shortly or call us on +33 5 56 79 03 85.',
       consent: 'Your details are only used to manage your booking.',
+      newsletter: "Send me the pub's newsletter (once a month). We'll email you to confirm, and you can unsubscribe in one click.",
     },    manage: {
       title: 'Your booking — Pub La Canaulaise', description: 'View or cancel your booking at Pub La Canaulaise.',
       h1: 'Your booking', loading: 'Loading…', notFound: 'Booking not found. Check the link in your email or call us.',
