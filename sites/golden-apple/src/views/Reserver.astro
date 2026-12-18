@@ -53,6 +53,7 @@ const S = {
             <label>{b.email}<input name="email" type="email" required autocomplete="email" maxlength="120" /></label>
           </div>
           <label class="full">{b.comment}<textarea name="comment" rows="3" maxlength="600"></textarea></label>
+          <label class="bk-check"><input type="checkbox" name="newsletter" value="1" /><span>{b.newsletter}</span></label>
           <label class="hp" aria-hidden="true">{b.hp}<input name="website" tabindex="-1" autocomplete="off" /></label>
           <div class="form-actions">
             <button type="submit" id="bk-send">{b.send}</button>
@@ -137,6 +138,7 @@ const S = {
         var fd = new FormData(form);
         var body = { action: 'book', lang: S.lang, time: chosen };
         ['date', 'people', 'name', 'phone', 'email', 'comment', 'website'].forEach(function (k) { body[k] = fd.get(k) || ''; });
+        if (fd.get('newsletter')) body.newsletter = true;
         send.disabled = true; status.textContent = S.sending;
         api(body).then(function (r) {
           send.disabled = false;

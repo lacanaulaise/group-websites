@@ -76,7 +76,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname.startsWith('/api/ig-img/')) return instagramImage(request, env, ctx, url.pathname.slice(12));
     if (url.pathname.startsWith('/api/beer-img/')) return beerImage(request, ctx, url.pathname.slice(14));
     if (url.pathname === '/api/newsletter' && request.method === 'POST') return newsletter(request, env);
-    if (url.pathname === '/api/booking' && request.method === 'POST') return booking(request, env);
+    if (url.pathname === '/api/booking' && request.method === 'POST') return booking(request, env, ctx);
     return env.ASSETS.fetch(request);
 }
 
@@ -682,7 +682,7 @@ const BOOKING_ACTIONS = new Set(['config', 'slots', 'book', 'lookup', 'cancel', 
 const BOOKING_FIELDS = ['action', 'date', 'time', 'people', 'name', 'phone', 'email', 'comment', 'type', 'lang',
   'token', 'decision', 'pin', 'op', 'by', 'source', 'status', 'from', 'to', 'reason', 'notify', 'sendEmail'];
 
-async function booking(request, env) {
+async function booking(request, env, ctx) {
   if (!env.BOOKING_URL || !env.BOOKING_SECRET) return json({ ok: false, error: 'not configured' }, 503);
   let d;
   try { d = await request.json(); } catch { return json({ ok: false, error: 'bad request' }, 400); }
@@ -702,5 +702,10 @@ async function booking(request, env) {
   } catch { return json({ ok: false, error: 'unreachable' }, 502); }
   const data = await res.json().catch(() => null);
   if (!data) return json({ ok: false, error: 'bad gateway' }, 502);
+  // Newsletter box ticked on a booking that went through: same double opt-in as the newsletter form.
+  if (d.action === 'book' && d.newsletter === true && data.ok) {
+    const lang = body.lang === 'en' ? 'en' : 'fr';
+    ctx.waitUntil(Promise.all([brevoOptIn(request, env, body.email, lang), logSignup(env, body.email, lang)]));
+  }
   return json(data, data.ok ? 200 : (data.error === 'pin' ? 401 : 200), { 'Cache-Control': 'no-store' });
 }
