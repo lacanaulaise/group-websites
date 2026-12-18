@@ -4,8 +4,8 @@ interface Props { lang: 'fr' | 'en'; }
 const { lang } = Astro.props;
 const n = T[lang].nl;
 ---
-<section class="newsletter" aria-label="Newsletter">
-  <form class="wrap" data-form="newsletter" action="/api/newsletter" data-ok={n.ok} data-fail={n.fail} data-bad={n.bad}>
+<section class="newsletter" id="newsletter" aria-label="Newsletter">
+  <form class="wrap" data-form="newsletter" action="/api/newsletter" data-ok={n.ok} data-check={n.check} data-done={n.done} data-fail={n.fail} data-bad={n.bad}>
     <div class="intro">
       <h2>{n.title}</h2>
       <span>{n.sub}</span>

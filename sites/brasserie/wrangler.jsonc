@@ -8,7 +8,12 @@
   "keep_vars": true,
   // Secrets (Cloudflare dashboard): FORM_RELAY_URL, FORM_RELAY_SECRET (same as the pubs),
   //   META_TOKEN (same Facebook user token as the pub, for the @biere.lacanaulaise Instagram feed).
+  // Newsletter (Brevo): secret BREVO_API_KEY in the dashboard; until it is set, sign-ups only go to the Sheet.
+  //   BREVO_LIST_ID = this venue's list, BREVO_DOI_TEMPLATE_FR/_EN = double opt-in confirmation templates.
   "vars": {
+    // Brevo list "Newsletter …" and its double opt-in template (bilingual FR/EN, so no _EN template)
+    "BREVO_LIST_ID": "5",
+    "BREVO_DOI_TEMPLATE_FR": "3",
     // @biere.lacanaulaise, linked to the Facebook Page
     "IG_USER_ID": "17841414626793223",
     // Tab PARTENAIRES of "Carte site web" (stockists from EasyBeer; Afficher / Nom site set by James)
