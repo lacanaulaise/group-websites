@@ -24,6 +24,8 @@ const shared = {
     nl: {
       title: 'Nouvelles bières, éphémères et événements', sub: 'Un e-mail de temps en temps, pas plus.', label: 'Votre e-mail',
       placeholder: 'vous@exemple.fr', button: "S'inscrire", ok: 'Merci ! Vous êtes inscrit(e).',
+      check: 'Merci ! Un e-mail de confirmation vient de partir : cliquez sur le lien qu’il contient pour valider votre inscription.',
+      done: 'C’est confirmé, vous êtes inscrit(e) à la newsletter. À bientôt !',
       bad: 'Cette adresse e-mail ne semble pas valide.', fail: "Désolé, l'inscription n'a pas fonctionné. Réessayez plus tard.",
     },
     abv: 'Alc.', ibu: 'IBU', serve: 'Servir à', more: 'En savoir plus',
@@ -46,6 +48,8 @@ const shared = {
     nl: {
       title: 'New beers, specials and events', sub: 'An occasional email, no more.', label: 'Your email',
       placeholder: 'you@example.com', button: 'Sign up', ok: "Thank you! You're signed up.",
+      check: "Thanks! We've sent you a confirmation email: click the link in it to complete your sign-up.",
+      done: "You're confirmed and on the list. See you soon!",
       bad: "That email address doesn't look right.", fail: "Sorry, that didn't work. Please try again later.",
     },
     abv: 'ABV', ibu: 'IBU', serve: 'Serve at', more: 'Find out more',

@@ -44,7 +44,7 @@ const gallery = [
 const S = {
   lang, locale: t.locale, mapQuery: site.mapQuery, today: h.today, tonightShort: h.tonightShort, allDay: h.allDay, allDayShort: h.allDayShort,
   next: h.next, cat: h.cat, instaAlt: h.instaAlt, instaAria: h.instaAria, mapTitle: h.mapTitle,
-  nlOk: h.nlOk, nlBad: h.nlBad, nlFail: h.nlFail, hhPint: h.hhPint,
+  nlOk: h.nlOk, nlCheck: h.nlCheck, nlDone: h.nlDone, nlBad: h.nlBad, nlFail: h.nlFail, hhPint: h.hhPint,
   open: h.open, openUntil: h.openUntil, closed: h.closed, closedOpens: h.closedOpens, closedToday: h.closedToday,
   titles: en ? { 'Fléchettes': 'Darts', 'Tournoi de fléchettes': 'Darts tournament' } : {},
   days: h.days, everyDay: h.everyDay, fromTo: h.fromTo, todayAt: h.todayAt, notToday: h.notToday,
@@ -233,7 +233,7 @@ const S = {
       </div>
     </section>
 
-    <section class="newsletter" aria-label="Newsletter">
+    <section class="newsletter" id="newsletter" aria-label="Newsletter">
       <form class="wrap" id="newsletter-form">
         <div class="intro">
           <h2>{h.nlTitle}</h2>
@@ -260,6 +260,8 @@ const S = {
 
     // Newsletter sign-up: the Worker validates the address and logs it (Sheet) until Brevo is set up.
     const nl = document.getElementById('newsletter-form');
+    // Back from the Brevo confirmation link (?newsletter=ok#newsletter).
+    if (new URLSearchParams(location.search).get('newsletter') === 'ok') document.getElementById('nl-status').textContent = S.nlDone;
     nl.addEventListener('submit', (ev) => {
       ev.preventDefault();
       const status = document.getElementById('nl-status');
@@ -267,7 +269,7 @@ const S = {
       btn.disabled = true;
       fetch('/api/newsletter', { method: 'POST', body: new FormData(nl) })
         .then((r) => r.json()).then((d) => {
-          status.textContent = d.ok ? S.nlOk : (d.error === 'email' ? S.nlBad : S.nlFail);
+          status.textContent = d.ok ? (d.confirm ? S.nlCheck : S.nlOk) : (d.error === 'email' ? S.nlBad : S.nlFail);
           if (d.ok) nl.reset();
         })
         .catch(() => { status.textContent = S.nlFail; })

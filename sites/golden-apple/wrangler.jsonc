@@ -10,6 +10,8 @@
   // when deploying from GitHub; without this, a deploy can remove them.
   "keep_vars": true,
   // Public, non-secret settings live here (secrets stay in the Cloudflare dashboard).
+  // Newsletter (Brevo): secret BREVO_API_KEY in the dashboard; until it is set, sign-ups only go to the Sheet.
+  //   BREVO_LIST_ID = this venue's list, BREVO_DOI_TEMPLATE_FR/_EN = double opt-in confirmation templates.
   "vars": {
     // Golden Apple Instagram account (@goldenapplepub)
     "IG_USER_ID": "17841465274001610",

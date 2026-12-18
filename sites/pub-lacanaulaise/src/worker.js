@@ -92,22 +92,59 @@ async function privatisation(request, env) {
 }
 
 // --- Newsletter sign-ups -----------------------------------------------------
-// Logged through the same Apps Script relay (tab "Newsletter") until the Brevo list is set up.
+// With BREVO_API_KEY set: the address goes to the venue's Brevo list through a double opt-in
+// (Brevo emails a confirmation link; the contact joins the list only once they click it).
+// Every sign-up is still logged in the "Newsletter" tab of the relay Sheet, as a backup.
+// Settings (vars): BREVO_LIST_ID, BREVO_DOI_TEMPLATE_FR, BREVO_DOI_TEMPLATE_EN (EN falls back to FR).
 async function newsletter(request, env) {
   let form;
   try { form = await request.formData(); } catch { return json({ ok: false, error: 'bad form' }, 400); }
   if (String(form.get('website') || '')) return json({ ok: true }); // honeypot
   const email = String(form.get('email') || '').trim().slice(0, 200);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ ok: false, error: 'email' }, 400);
-  if (!env.FORM_RELAY_URL || !env.FORM_RELAY_SECRET) return json({ ok: false, error: 'not configured' }, 503);
-  const res = await fetch(env.FORM_RELAY_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ secret: env.FORM_RELAY_SECRET, kind: 'newsletter', venue: VENUE, email }),
-    redirect: 'follow',
-  });
-  const out = await res.json().catch(() => ({}));
-  return out.ok ? json({ ok: true }) : json({ ok: false, error: 'relay failed' }, 502);
+  const lang = form.get('lang') === 'en' ? 'en' : 'fr';
+  const [brevo, logged] = await Promise.all([brevoOptIn(request, env, email, lang), logSignup(env, email, lang)]);
+  if (brevo) return json({ ok: true, confirm: true });
+  return logged ? json({ ok: true }) : json({ ok: false, error: 'failed' }, 502);
+}
+
+// Brevo double opt-in. Returns true once Brevo has accepted it (confirmation email on its way).
+async function brevoOptIn(request, env, email, lang) {
+  const listId = Number(env.BREVO_LIST_ID);
+  const templateId = Number((lang === 'en' && env.BREVO_DOI_TEMPLATE_EN) || env.BREVO_DOI_TEMPLATE_FR);
+  if (!env.BREVO_API_KEY || !listId || !templateId) return false;
+  const back = new URL(lang === 'en' ? '/en/' : '/', request.url);
+  back.search = 'newsletter=ok';
+  back.hash = 'newsletter';
+  try {
+    const res = await fetch('https://api.brevo.com/v3/contacts/doubleOptinConfirmation', {
+      method: 'POST',
+      headers: { 'api-key': env.BREVO_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ email, includeListIds: [listId], templateId, redirectionUrl: back.toString(), attributes: { LANGUE: lang } }),
+    });
+    if (!res.ok) console.log('brevo', res.status, await res.text());
+    return res.ok;
+  } catch (e) {
+    console.log('brevo', String(e));
+    return false;
+  }
+}
+
+// Backup log in the "Demandes sites web" Sheet (tab Newsletter) through the form relay.
+async function logSignup(env, email, lang) {
+  if (!env.FORM_RELAY_URL || !env.FORM_RELAY_SECRET) return false;
+  try {
+    const res = await fetch(env.FORM_RELAY_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret: env.FORM_RELAY_SECRET, kind: 'newsletter', venue: VENUE, email, lang }),
+      redirect: 'follow',
+    });
+    const out = await res.json().catch(() => ({}));
+    return !!out.ok;
+  } catch {
+    return false;
+  }
 }
 
 // --- Beer images (EasyBeer product photos) -------------------------------------

@@ -11,10 +11,16 @@ document.querySelectorAll('form[data-form]').forEach((form) => {
     fetch(form.getAttribute('action'), { method: 'POST', body: new FormData(form) })
       .then((r) => r.json())
       .then((d) => {
-        status.textContent = d.ok ? form.dataset.ok : (d.error === 'email' && form.dataset.bad ? form.dataset.bad : form.dataset.fail);
+        status.textContent = d.ok ? ((d.confirm && form.dataset.check) || form.dataset.ok) : (d.error === 'email' && form.dataset.bad ? form.dataset.bad : form.dataset.fail);
         if (d.ok) form.reset();
       })
       .catch(() => { status.textContent = form.dataset.fail; })
       .finally(() => { btn.disabled = false; btn.textContent = label; });
   });
 });
+
+// Back from the Brevo newsletter confirmation link (?newsletter=ok#newsletter).
+if (new URLSearchParams(location.search).get('newsletter') === 'ok') {
+  const nl = document.querySelector('form[data-form="newsletter"]');
+  if (nl && nl.dataset.done) nl.querySelector('.form-status').textContent = nl.dataset.done;
+}
