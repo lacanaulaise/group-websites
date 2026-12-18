@@ -51,6 +51,7 @@ function legacyRedirect(p) {
     '/tracker-page': '/', '/blank': '/', '/home': '/', '/accueil': '/', '/darts': '/#evenements',
   };
   const fr = p.toLowerCase() === '/fr' || p.toLowerCase().startsWith('/fr/');
+  if (fr && path === '/about') return '/#infos'; // French about page → French practical info
   if (path in map) return map[path] || (fr ? path + '/' : null);
   if (/^\/(bar|pub)[a-z-]*$/.test(path)) return '/'; // old SEO landing pages
   if (fr && path === '/') return '/';
