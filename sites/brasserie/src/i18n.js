@@ -3,7 +3,10 @@
 
 export const LANGS = ['fr', 'en'];
 
-export const path = (lang, p = '/') => (lang === 'en' ? '/en' + (p === '/' ? '/' : p) : p);
+// Always ends in a slash (/carte/, /en/carte/): that is the address each page is served and
+// declared canonical at, so links and hreflang never point at a redirect.
+const slash = (p) => (p.endsWith('/') ? p : p + '/');
+export const path = (lang, p = '/') => (lang === 'en' ? '/en' + (p === '/' ? '/' : slash(p)) : slash(p));
 
 const shared = {
   fr: {

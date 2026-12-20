@@ -4,8 +4,8 @@ import site from '../data/site.json';
 import { T, path } from '../i18n.js';
 import { ogTags, jsonLd } from '../seo.js';
 
-interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; staff?: boolean; noindex?: boolean; image?: string; }
-const { title, description, lang = 'fr', page = '/', staff = false, noindex = false, image } = Astro.props;
+interface Props { title: string; description: string; lang?: 'fr' | 'en'; page?: string; frOnly?: boolean; staff?: boolean; noindex?: boolean; image?: string; }
+const { title, description, lang = 'fr', page = '/', frOnly = false, staff = false, noindex = false, image } = Astro.props;
 const t = T[lang];
 const home = path(lang, '/');
 const booking = path(lang, '/reserver');
@@ -25,9 +25,11 @@ const ld = jsonLd({ lang, description: T[lang].home.description });
   <meta name="twitter:card" content="summary_large_image" />
   <script type="application/ld+json" set:html={ld} />
   <link rel="canonical" href={site.url + Astro.url.pathname} />
-  <link rel="alternate" hreflang="fr" href={site.url + path('fr', page)} />
-  <link rel="alternate" hreflang="en" href={site.url + path('en', page)} />
-  <link rel="alternate" hreflang="x-default" href={site.url + path('fr', page)} />
+  {!frOnly && <>
+    <link rel="alternate" hreflang="fr" href={site.url + path('fr', page)} />
+    <link rel="alternate" hreflang="en" href={site.url + path('en', page)} />
+    <link rel="alternate" hreflang="x-default" href={site.url + path('fr', page)} />
+  </>}
   <link rel="icon" type="image/png" href="/favicon.png" />
   <link rel="apple-touch-icon" href={staff ? '/equipe/icon-180.png' : '/apple-touch-icon.png'} />
   {staff && <link rel="manifest" href="/equipe/manifest.webmanifest" />}
@@ -76,7 +78,7 @@ const ld = jsonLd({ lang, description: T[lang].home.description });
       </div>
       <div class="footer-bottom">
         <span>{t.footer.evin}</span>
-        <span><a href="/mentions-legales" hreflang="fr">{t.footer.legal}</a><a href="/confidentialite" hreflang="fr">{t.footer.privacy}</a></span>
+        <span><a href="/mentions-legales/" hreflang="fr">{t.footer.legal}</a><a href="/confidentialite/" hreflang="fr">{t.footer.privacy}</a></span>
       </div>
     </div>
   </footer>
