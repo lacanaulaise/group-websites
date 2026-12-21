@@ -31,6 +31,7 @@ const f = t.form;
     <div class="wrap">
       <h2>{p.formTitle}</h2>
       <p class="lead">{p.formIntro}</p>
+      <p><a href="/conditions-de-vente-pros/" hreflang="fr">{p.terms}</a></p>
       <p class="req">{f.required}</p>
       <form class="priv-form" data-form="pro" action="/api/demande" data-ok={f.ok} data-fail={f.fail} data-sending={f.sending}>
         <input type="hidden" name="kind" value="pro" />
