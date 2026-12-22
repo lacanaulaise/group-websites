@@ -14,6 +14,7 @@
 - [Visites](https://lacanaulaise.fr/visites/): brewery tours and tastings, booking request
 - [Événements](https://lacanaulaise.fr/evenements/): beer dispensers and bars for events in Gironde
 - [Professionnels](https://lacanaulaise.fr/pros/): trade enquiries for bars, restaurants and bottle shops
+- [Catalogue 2027 (PDF)](https://lacanaulaise.fr/catalogue-2027-biere-la-canaulaise.pdf): the beer range, new beers for 2027, packs and kegs, for trade customers
 - [Boutique](https://lacanaulaise.fr/boutique/): online shop (coming soon)
 
 ## Pages (English)
