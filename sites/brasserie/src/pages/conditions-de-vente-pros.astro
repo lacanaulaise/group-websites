@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import site from '../data/site.json';
+import legal from '../data/legal.json';
+---
+<Base page="/" frOnly title="Conditions générales de vente professionnels — La Canaulaise" description="Conditions générales de vente aux professionnels (CHR, cavistes, magasins, distributeurs) des Brasseurs de l'Océan, Lacanau.">
+  <section class="section">
+    <div class="wrap legal">
+      <h1>Conditions générales de vente aux professionnels</h1>
+      <p>Ces conditions s'appliquent aux ventes de {legal.company} aux professionnels : cafés, hôtels, restaurants, cavistes, magasins et distributeurs. Pour les achats des particuliers sur ce site, voir les <a href="/conditions-de-vente/">conditions générales de vente de la boutique</a>.</p>
+
+      <h2>1. Vendeur</h2>
+      <p>{legal.company}, {legal.form} au capital de {legal.capital}, {legal.rcs}, SIRET {legal.siret}, TVA {legal.vat}. Siège : {legal.address}. Brasserie : {site.address}. Contact : <a href={`mailto:${site.email}`}>{site.email}</a>, {site.phone}.</p>
+
+      <h2>2. Disponibilité des produits</h2>
+      <p>La brasserie accepte les commandes exclusivement par e-mail à l'adresse suivante : <a href={`mailto:${site.email}`}>{site.email}</a>. Les produits de la brasserie sont disponibles pour enlèvement du lundi au vendredi, sur rendez-vous. Les livraisons se font également sur rendez-vous et sont gratuites pour les clients commandant au moins 120 bouteilles de 33 cl dans les secteurs de Lacanau, Médoc, Bassin et Métropole de Bordeaux.</p>
+
+      <h2>3. Transport</h2>
+      <p>Pour nos clients hors secteur pris en charge, les opérations de transport et d'assurance sont à la charge de l'acheteur. Ces opérations se font à ses frais, à ses risques et périls, et il lui appartient de vérifier les expéditions et d'exercer, s'il y a lieu, tout recours contre le transporteur.</p>
+
+      <h2>4. Réception des produits</h2>
+      <p>La signature du bon de livraison vaut acceptation de la marchandise telle qu'elle a été enlevée ou livrée.</p>
+
+      <h2>5. Facturation</h2>
+      <p>Les factures sont envoyées exclusivement par e-mail à l'adresse communiquée par le client.</p>
+
+      <h2>6. Tarif</h2>
+      <p>Le tarif applicable est celui en vigueur au jour de l'enlèvement. Lors des changements de tarif, la brasserie s'engage à prévenir ses clients en respectant un délai minimum de 1 semaine entre l'avertissement et l'application du nouveau tarif. Les tarifs communiqués sur nos grilles tarifaires s'entendent hors taxes, départ brasserie.</p>
+
+      <h2>7. Format</h2>
+      <p>La brasserie propose une gamme permanente dont les produits sont disponibles toute l'année (sauf rupture momentanée) et une gamme éphémère dont les produits sont disponibles en quantités limitées jusqu'à épuisement des stocks.</p>
+
+      <h2>8. Conditionnement gamme permanente</h2>
+      <p>Bouteilles 33 cl : disponibles en caisses de 24 bouteilles.<br />Bouteilles 75 cl : disponibles en caisses de 6 bouteilles.<br />Fûts : 20 L sur commande ou selon les disponibilités.</p>
+
+      <h2>9. Conditionnement gamme éphémère</h2>
+      <p>Bouteilles 33 cl : disponibles en caisses de 24 bouteilles.<br />Fûts : 20 L selon les références (se référer à la grille tarifaire).<br />Aucun panachage n'est possible dans une caisse de bouteilles.</p>
+
+      <h2>10. Conditions de conservation</h2>
+      <p>Les bières (bouteilles et fûts) doivent être conservées debout, au frais et à l'abri de la lumière.</p>
+
+      <h2>11. Consignation et déconsignation</h2>
+      <p>Tous les éléments consignés doivent être restitués à la brasserie en bon état. Ils seront déconsignés au même taux que celui auquel ils ont été consignés. En cas de non-restitution ou de dégradation, la consigne sera encaissée.</p>
+
+      <h2>12. Paiement des factures</h2>
+      <p>Les factures émises par la brasserie sont payables à 30 jours nets à compter de la date de livraison. La brasserie se réserve le droit d'exiger un paiement comptant pour tout client dont la situation financière le justifierait, en cas de retard de règlement ou lors d'une première commande. Toute déduction, à quelque titre que ce soit, est interdite. En aucun cas, les paiements ne peuvent faire l'objet d'une quelconque compensation sans l'accord écrit et préalable de la brasserie.</p>
+      <p>Aucun escompte pour paiement anticipé ne sera accordé. Conformément à l'article D. 441-5 du Code de Commerce, une indemnité forfaitaire de 40 € sera appliquée pour frais de recouvrement en cas de retard de paiement. Une pénalité de retard égale à 2,61 %, correspondant à 3 fois le taux d'intérêt légal, du total de la facture par mois entamé sera appliquée. Ces pénalités sont exigibles le lendemain de la date de règlement indiquée sur la facture, sans qu'un rappel soit nécessaire. Le défaut de paiement total ou partiel d'une somme due à son échéance entraînera la déchéance du terme de tous les montants restants dus.</p>
+
+      <h2>13. Réserve de propriété</h2>
+      <p>Les marchandises restent la propriété de la brasserie jusqu'à leur parfait paiement par ses clients.</p>
+
+      <h2>14. Propriété intellectuelle</h2>
+      <p>Les marchandises sont commercialisées sous des marques déposées appartenant à la brasserie. Un droit d'utilisation peut être concédé sous réserve d'un accord de la brasserie.</p>
+
+      <h2>15. Attribution de juridiction</h2>
+      <p>Le tribunal de commerce de Bordeaux est seul compétent pour traiter les litiges nés des ventes entre la brasserie et ses clients.</p>
+    </div>
+  </section>
+</Base>
