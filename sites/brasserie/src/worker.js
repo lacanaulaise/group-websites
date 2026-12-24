@@ -51,9 +51,11 @@ function legacyRedirect(p) {
   const L = (to) => (en && to.startsWith('/') ? '/en' + to : en && to.startsWith(PUB) ? to.replace(PUB, PUB + '/en') : to);
   if (path.startsWith('/product-page/')) return L(path.includes('visite') ? '/visites/' : '/boutique/');
   if (path.startsWith('/nos-bieres')) return L('/bieres/');
+  if (path === '/politique-de-la-boutique') return '/conditions-de-vente/'; // French only, no /en/ version
   const map = {
     '/shop': '/boutique/', '/boutique-en-ligne': '/boutique/',
-    '/pub-la-canaulaise': PUB + '/', '/carte-restaurant-pub-la-canaulaise': PUB + '/carte/',
+    '/pub-la-canaulaise': PUB + '/', '/pub-la-canaulaise-lacanau-ocean': PUB + '/', '/le-pub-w1.html': PUB + '/',
+    '/carte-restaurant-pub-la-canaulaise': PUB + '/carte/',
     '/privatisation-salle-lacanau': PUB + '/privatisation/',
     '/australien-pub-hourtin-page': '/#pubs', '/buvette-de-la-gaite': '/#pubs',
     '/visiter-brasserie-artisanale-lacanau': '/visites/', '/brasserie-la-canaulaise': '/#brasserie',
