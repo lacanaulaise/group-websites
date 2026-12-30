@@ -80,7 +80,15 @@ async function route(request, env, ctx, url) {
     if (url.pathname === '/api/instagram') return instagram(request, env, ctx);
     if (url.pathname.startsWith('/api/ig-img/')) return instagramImage(request, env, ctx, url.pathname.slice(12));
     if (url.pathname.startsWith('/api/beer-img/')) return beerImage(request, ctx, url.pathname.slice(14));
-    return env.ASSETS.fetch(request);
+    return page(request, env);
+}
+
+// Static files. Cloudflare sends /page to /page/ with a temporary redirect (307), which lets Google keep
+// the address without the slash in its index. Make it permanent so only the canonical address is kept.
+async function page(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (res.status !== 307 || !res.headers.has('Location')) return res;
+  return new Response(null, { status: 301, headers: res.headers });
 }
 
 // --- Requests from the site forms ------------------------------------------------
