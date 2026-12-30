@@ -8,9 +8,10 @@
 const VENUE = 'brasserie';
 
 export default {
-  // Weekly: renew the Instagram Login token (valid 60 days) and keep it in KV, if one is used.
+  // Weekly: warn James before the Facebook token expires, and renew the Instagram Login token (valid 60 days) and keep it in KV, if one is used.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(refreshInstagramToken(env));
+    ctx.waitUntil(warnMetaToken(env));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -78,6 +79,7 @@ async function route(request, env, ctx, url) {
     if (url.pathname === '/api/newsletter' && request.method === 'POST') return newsletter(request, env);
     if (url.pathname === '/api/partners') return partners(request, env, ctx);
     if (url.pathname === '/api/instagram') return instagram(request, env, ctx);
+    if (url.pathname === '/api/meta-token') return metaToken(request, env, ctx);
     if (url.pathname.startsWith('/api/ig-img/')) return instagramImage(request, env, ctx, url.pathname.slice(12));
     if (url.pathname.startsWith('/api/beer-img/')) return beerImage(request, ctx, url.pathname.slice(14));
     return page(request, env);
@@ -296,6 +298,64 @@ async function instagramImage(request, env, ctx, id) {
   });
   ctx.waitUntil(cache.put(cacheKey, response.clone()));
   return response;
+}
+
+// --- Facebook token expiry ------------------------------------------------------------
+// META_TOKEN is a user token that lasts about 60 days and cannot be renewed automatically.
+// The weekly cron asks Meta for its end date and emails James (through tools/form-relay.gs, kind
+// "demande") every week once it has 21 days or less to go, or has stopped working.
+// /api/meta-token shows the date, never the token.
+const TOKEN_ALERT_TO = 'james@lacanaulaise.fr';
+const TOKEN_ALERT_DAYS = 21;
+
+async function metaTokenStatus(env) {
+  const token = cleanToken(env.META_TOKEN || env.IG_ACCESS_TOKEN || '');
+  if (!token) return { state: 'missing' };
+  const t = encodeURIComponent(token);
+  const res = await fetch(`https://graph.facebook.com/debug_token?input_token=${t}&access_token=${t}`);
+  const body = await res.json().catch(() => ({}));
+  const d = body.data;
+  // Code 190: the token has expired or was revoked. Any other error says nothing about the token.
+  if (body.error?.code === 190 || (d && d.is_valid === false)) return { state: 'invalid' };
+  if (!d || !d.is_valid) return { state: 'unknown', code: body.error?.code || res.status };
+  // Two limits: the token itself and the app's access to the data. 0 or absent = no limit.
+  const ends = [d.expires_at, d.data_access_expires_at].filter((x) => x > 0);
+  if (!ends.length) return { state: 'valid', expires: null, daysLeft: null };
+  const end = Math.min(...ends) * 1000;
+  return { state: 'valid', expires: new Date(end).toISOString(), daysLeft: Math.floor((end - Date.now()) / 86400e3) };
+}
+
+async function metaToken(request, env, ctx) {
+  const cache = caches.default;
+  const cacheKey = new Request(new URL('/api/meta-token?v=1', request.url).toString());
+  const cached = await cache.match(cacheKey);
+  if (cached) return cached;
+  const res = json({ checkedAt: new Date().toISOString(), ...(await metaTokenStatus(env)) }, 200, { 'Cache-Control': 'public, max-age=3600' });
+  ctx.waitUntil(cache.put(cacheKey, res.clone()));
+  return res;
+}
+
+async function warnMetaToken(env) {
+  const s = await metaTokenStatus(env);
+  if (s.state === 'unknown') { console.error('Facebook token: expiry date unavailable', s.code); return; }
+  if (s.state === 'missing' || (s.state === 'valid' && (s.daysLeft === null || s.daysLeft > TOKEN_ALERT_DAYS))) return;
+  const when = s.state === 'invalid' ? 'ne fonctionne plus'
+    : `expire le ${new Date(s.expires).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' })} (${s.daysLeft} j)`;
+  if (!env.FORM_RELAY_URL || !env.FORM_RELAY_SECRET) { console.error('Facebook token: relay not configured'); return; }
+  const res = await fetch(env.FORM_RELAY_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      secret: env.FORM_RELAY_SECRET, kind: 'demande', venue: VENUE, subject: 'Jeton Facebook à renouveler',
+      to: TOKEN_ALERT_TO, name: SITE_HOST, email: TOKEN_ALERT_TO, lang: 'fr', details: [['Jeton', when]],
+      message: `Message automatique du site ${SITE_HOST}. Sans nouveau jeton, le fil Instagram du site s'arrête. ` +
+        'Créez un nouveau jeton Facebook longue durée, puis remplacez META_TOKEN dans Cloudflare pour les deux Workers : ' +
+        'pub-lacanaulaise et brasserie-lacanaulaise.',
+    }),
+    redirect: 'follow',
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!out.ok) console.error('Facebook token: warning email failed', res.status, out.error);
 }
 
 // --- Instagram Login token ----------------------------------------------------------
