@@ -362,7 +362,10 @@ async function instagramFeed(request, env, ctx) {
   if (cached) return cached.json();
   const api = await igMediaApi(env, 24);
   if (!api) return { error: 'no Instagram token set' };
-  const res = await fetch(api);
+  let res = await fetch(api);
+  // IG_LOGIN_TOKEN may not see this account: try the Facebook-linked route (META_TOKEN) as well.
+  const backup = igBackupApi(env, 24);
+  if (!res.ok && backup && api !== backup) res = await fetch(backup);
   if (!res.ok) {
     const e = await res.json().catch(() => ({}));
     return { error: 'instagram request failed', status: res.status, detail: e.error?.message };
@@ -437,17 +440,23 @@ const EV_MONTHS = ['janv', 'fevr', 'mars', 'avri', 'mai', 'juin', 'juil', 'aout'
 const EV_DATE_RE = /\b(\d{1,2})(?:er)? (janv|fevr|mars|avri|mai|juin|juil|aout|sept|octo|nove|dece)[a-z]*/g;
 const evNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
+const IG_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
+
 async function igMediaApi(env, limit) {
-  const fields = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp';
+  const fields = IG_FIELDS;
   const igToken = await instagramToken(env);
   if (igToken && igToken.startsWith('EAA') && env.IG_USER_ID)
     return `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(igToken)}`;
   if (igToken && !igToken.startsWith('EAA'))
     return `https://graph.instagram.com/me/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(igToken)}`;
-  const t = env.META_TOKEN || env.IG_ACCESS_TOKEN;
-  if (t && env.IG_USER_ID)
-    return `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${fields}&limit=${limit}&access_token=${encodeURIComponent(t)}`;
-  return null;
+  return igBackupApi(env, limit);
+}
+
+// Facebook-linked route: the Meta user token that sees the Page linked to the Instagram account.
+function igBackupApi(env, limit) {
+  const t = cleanToken(env.META_TOKEN || env.IG_ACCESS_TOKEN || '');
+  if (!t || !env.IG_USER_ID) return null;
+  return `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=${IG_FIELDS}&limit=${limit}&access_token=${encodeURIComponent(t)}`;
 }
 
 async function instagramArchive(request, env, ctx) {
@@ -456,8 +465,7 @@ async function instagramArchive(request, env, ctx) {
   const cached = await cache.match(cacheKey);
   if (cached) return cached.json();
   let url = await igMediaApi(env, 100);
-  const t = env.META_TOKEN || env.IG_ACCESS_TOKEN;
-  const backup = t && env.IG_USER_ID ? `https://graph.facebook.com/${env.IG_USER_ID}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=100&access_token=${encodeURIComponent(t)}` : null;
+  const backup = igBackupApi(env, 100);
   if (!url) url = backup;
   if (!url) return { posts: [] };
   const posts = [];
