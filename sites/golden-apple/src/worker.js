@@ -14,7 +14,8 @@ export default {
     const url = new URL(request.url);
     // www → bare domain, one address for Google
     const legacy = legacyRedirect(url.pathname);
-    if (url.hostname === 'www.' + SITE_HOST || legacy) {
+    const insecure = url.protocol === 'http:' && url.hostname === SITE_HOST; // http → https
+    if (url.hostname === 'www.' + SITE_HOST || insecure || legacy) {
       const to = legacy ? new URL(legacy, 'https://' + SITE_HOST) : new URL(url.pathname + url.search, 'https://' + SITE_HOST);
       if (url.hostname !== 'www.' + SITE_HOST && url.hostname !== SITE_HOST) to.host = url.host; // previews keep their host
       return Response.redirect(to.toString(), 301);

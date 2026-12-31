@@ -19,7 +19,8 @@ export default {
     // Old Wix site (www.lacanaulaise.com) and www → one address, lacanaulaise.fr (301).
     const legacy = legacyRedirect(url.pathname);
     const oldHost = OLD_HOSTS.includes(host);
-    if (oldHost || host === 'www.' + SITE_HOST || legacy) {
+    const insecure = url.protocol === 'http:' && host === SITE_HOST; // http → https, one address for Google
+    if (oldHost || host === 'www.' + SITE_HOST || insecure || legacy) {
       let to = legacy || url.pathname + url.search;
       if (!/^https?:/.test(to)) to = (host.endsWith('workers.dev') ? url.origin : 'https://' + SITE_HOST) + to;
       return Response.redirect(to, 301);

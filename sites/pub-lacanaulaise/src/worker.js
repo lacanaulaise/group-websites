@@ -15,8 +15,9 @@ export default {
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    // www → bare domain, one address for Google
-    if (url.hostname === 'www.' + SITE_HOST) return Response.redirect('https://' + SITE_HOST + url.pathname + url.search, 301);
+    // www and http → https on the bare domain, one address for Google
+    const insecure = url.protocol === 'http:' && url.hostname === SITE_HOST;
+    if (url.hostname === 'www.' + SITE_HOST || insecure) return Response.redirect('https://' + SITE_HOST + url.pathname + url.search, 301);
     if (url.pathname === '/robots.txt') return robots(url);
     const res = await route(request, env, ctx, url);
     // Preview addresses and private pages stay out of search engines.
