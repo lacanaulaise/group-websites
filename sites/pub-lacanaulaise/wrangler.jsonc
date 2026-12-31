@@ -22,6 +22,8 @@
     // Tab LA CANAULAISE of "Carte site web" (tools/monora_web_menu.gs, daily from the till)
     "CARTE_CSV_URL": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRO1Z3SSvCM-4lIhzsdQXXCctkZupkQyUnrP6VwTyesFzqKSC5zBCF8DbWGAXPZXonURsmIVvRzE_-/pub?gid=2128228337&single=true&output=csv"
   },
+  // Weekly (Monday 06:00 UTC): check when the Facebook token (META_TOKEN) expires, email James if soon.
+  "triggers": { "crons": ["0 6 * * 1"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

@@ -19,6 +19,8 @@
     // Tab PARTENAIRES of "Carte site web" (stockists from EasyBeer; Afficher / Nom site set by James)
     "PARTNERS_CSV_URL": "https://docs.google.com/spreadsheets/d/e/2PACX-1vRRO1Z3SSvCM-4lIhzsdQXXCctkZupkQyUnrP6VwTyesFzqKSC5zBCF8DbWGAXPZXonURsmIVvRzE_-/pub?gid=1047531972&single=true&output=csv"
   },
+  // Weekly (Monday 06:00 UTC): check when the Facebook token (META_TOKEN) expires, email James if soon.
+  "triggers": { "crons": ["0 6 * * 1"] },
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
